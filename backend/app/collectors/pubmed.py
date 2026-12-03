@@ -81,7 +81,8 @@ def parse_efetch_xml(xml_text: str) -> list[RawItem]:
 class PubMedCollector:
     source = "pubmed"
 
-    def __init__(self, client: httpx.Client | None = None, pause: float = 0.4) -> None:
+    def __init__(self, client: httpx.Client | None = None, pause: float = 0.4, source: str = "pubmed") -> None:
+        self.source = source
         self._client = client
         self._pause = pause
 
@@ -106,7 +107,10 @@ class PubMedCollector:
             r = client.post(f"{BASE}/efetch.fcgi", data=self._params({
                 "db": "pubmed", "id": ",".join(ids), "retmode": "xml"}))
             r.raise_for_status()
-            return parse_efetch_xml(r.text)
+            items = parse_efetch_xml(r.text)
+            for it in items:
+                it.source = self.source
+            return items
         except httpx.TimeoutException as e:
             raise CollectorError("Tempo esgotado ao consultar o PubMed. Tente novamente em instantes.") from e
         except httpx.HTTPStatusError as e:
@@ -118,6 +122,7 @@ class PubMedCollector:
         finally:
             if self._client is None:
                 client.close()
+
 
 
 def get_collector(source: str) -> PubMedCollector:

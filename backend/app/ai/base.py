@@ -19,6 +19,14 @@ class RawItem:
     authors: list[str] = field(default_factory=list)
     journal: str | None = None
     published_at: date | None = None
+    # Metadados da fonte (sources.yaml), usados na nota de relevância e na tela.
+    source_name: str = ""
+    kind: Literal["artigo", "preprint", "noticia", "video"] = "artigo"
+    lang: str = "en"
+    image_url: str | None = None
+    source_weight: int = 10
+    on_topic: bool = False  # a fonte já é toda de IA em saúde (ai_health: true)
+    mentions: int = 1  # quantas fontes trouxeram a mesma história
 
 
 @dataclass
