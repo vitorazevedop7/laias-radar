@@ -8,10 +8,12 @@ from app.collectors.base import CollectorError
 from app.config import get_settings
 from app.db import get_db
 from app.models import CollectionRun, Draft, Item, iso_week, utcnow
+from app.auth import require_user
 from app.services import default_sources, run_scan
 from app.sources import load_sources
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", dependencies=[Depends(require_user)])  # tudo aqui exige login
+public = APIRouter(prefix="/api")
 
 
 def _item_or_404(db: Session, item_id: int) -> Item:
@@ -28,7 +30,7 @@ def _draft_or_404(db: Session, draft_id: int) -> Draft:
     return draft
 
 
-@router.get("/health", response_model=schemas.HealthOut)
+@public.get("/health", response_model=schemas.HealthOut)
 def health(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))

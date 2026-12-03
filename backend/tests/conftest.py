@@ -7,10 +7,14 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.ai.base import RawItem
+from app.auth import User, require_user
 from app.db import Base, get_db
 from app.main import app
 from app.models import iso_week
 from app.services import build_item
+
+
+ADMIN = User("diretor@liga.org", "Diretor", None, True)
 
 
 @pytest.fixture()
@@ -29,6 +33,7 @@ def client(session_factory):
             yield s
 
     app.dependency_overrides[get_db] = override
+    app.dependency_overrides[require_user] = lambda: ADMIN  # testes de login ficam em test_auth.py
     yield TestClient(app)  # sem "with": não dispara o lifespan (que usaria o Postgres)
     app.dependency_overrides.clear()
 

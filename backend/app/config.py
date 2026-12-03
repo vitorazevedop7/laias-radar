@@ -1,16 +1,29 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # .env na raiz do projeto (como diz o README) ou na pasta backend/.
+    model_config = SettingsConfigDict(
+        env_file=(Path(__file__).resolve().parents[2] / ".env", ".env"), extra="ignore")
 
     database_url: str = "postgresql+psycopg://laias:laias@localhost:5433/laias_radar"
     ncbi_api_key: str = ""
     ai_provider: str = "heuristico"
     anthropic_api_key: str = ""  # IA ainda não decidida
     cors_origins: str = "http://localhost:5173"
+
+    # Login com Google (OAuth 2.0 / OpenID Connect)
+    public_url: str = "http://localhost:5173"  # onde o usuário abre o Radar; o retorno do Google volta para cá
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    session_secret: str = ""  # assina o cookie de sessão; obrigatório em produção
+    auth_admin_emails: str = ""  # podem gerenciar fontes
+    auth_allowed_emails: str = ""  # podem usar o Radar
+    auth_allowed_domains: str = ""  # ex.: faculdade.edu.br (qualquer e-mail do domínio)
+    auth_disabled: bool = False  # só para desenvolvimento local, sem Google configurado
 
     @property
     def cors_list(self) -> list[str]:
@@ -20,3 +33,7 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def split_list(value: str) -> set[str]:
+    return {v.strip().lower() for v in value.split(",") if v.strip()}
