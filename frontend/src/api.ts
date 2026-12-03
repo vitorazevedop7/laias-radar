@@ -3,9 +3,16 @@
 export type DraftKind = "blog" | "legenda" | "carrossel";
 export type DraftStatus = "rascunho" | "revisado" | "aprovado";
 
+export type ItemKind = "artigo" | "preprint" | "noticia" | "video";
+
 export interface Item {
   id: number;
-  source: string;
+  source: string; // id da fonte em backend/app/sources.yaml
+  source_name: string; // nome legível, ex.: "NEJM AI"
+  kind: ItemKind;
+  lang: string; // "pt" | "en"
+  image_url: string | null;
+  mentions: number; // quantas fontes trouxeram a mesma história
   source_id: string;
   url: string;
   title: string;
@@ -25,7 +32,30 @@ export interface Item {
 export interface ItemsResponse {
   week: string;
   weeks: string[];
-  items: Item[];
+  items: Item[]; // só os destaques (top N, com limite por fonte)
+  total_collected: number; // tudo o que foi varrido nessa semana
+  sources_count: number; // fontes que trouxeram algo nessa semana
+}
+
+export interface Source {
+  id: string;
+  name: string;
+  type: string;
+  kind: ItemKind;
+  lang: string;
+  weight: number;
+  enabled: boolean;
+  last_count: number | null;
+  last_status: "ok" | "erro" | null;
+  last_error: string | null;
+}
+
+export interface CollectSummary {
+  found: number;
+  new: number;
+  sources_ok: number;
+  sources_error: number;
+  runs: CollectionRun[];
 }
 
 export interface Draft {
@@ -79,15 +109,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<Health>("/health"),
-  items: (params: { week?: string; theme?: string; q?: string } = {}) => {
+  items: (params: { week?: string; theme?: string; q?: string; kind?: string } = {}) => {
     const qs = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => v && qs.set(k, v));
     const s = qs.toString();
     return request<ItemsResponse>(`/items${s ? `?${s}` : ""}`);
   },
   themes: (week?: string) => request<{ theme: string; count: number }[]>(`/themes${week ? `?week=${encodeURIComponent(week)}` : ""}`),
-  collect: (days = 7, max_results = 40) =>
-    request<CollectionRun>("/collect", { method: "POST", body: JSON.stringify({ source: "pubmed", days, max_results }) }),
+  collect: (days = 7) => request<CollectSummary>("/collect", { method: "POST", body: JSON.stringify({ source: "all", days }) }),
+  sources: () => request<Source[]>("/sources"),
   runs: () => request<CollectionRun[]>("/runs?limit=5"),
   drafts: (item_id?: number) => request<Draft[]>(`/drafts${item_id ? `?item_id=${item_id}` : ""}`),
   createDraft: (item_id: number, kind: DraftKind) =>

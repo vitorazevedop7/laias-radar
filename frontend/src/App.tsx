@@ -1,10 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type Draft, type DraftKind, type DraftStatus, type Health, type Item, type ItemsResponse } from "./api";
+import {
+  api,
+  type Draft,
+  type DraftKind,
+  type DraftStatus,
+  type Health,
+  type Item,
+  type ItemKind,
+  type ItemsResponse,
+  type Source,
+} from "./api";
 import { VitalSigns } from "./VitalSigns";
 import { Terminal } from "./Terminal";
 
 const KIND_LABEL: Record<DraftKind, string> = { blog: "Post de blog", legenda: "Legenda", carrossel: "Carrossel" };
 const STATUS_LABEL: Record<DraftStatus, string> = { rascunho: "Rascunho", revisado: "Revisado", aprovado: "Aprovado" };
+const KIND_INFO: Record<ItemKind, { label: string; plural: string; open: string }> = {
+  artigo: { label: "Artigo", plural: "Artigos", open: "ler o artigo" },
+  preprint: { label: "Preprint", plural: "Preprints", open: "ler o preprint" },
+  noticia: { label: "Notícia", plural: "Notícias", open: "ler a notícia" },
+  video: { label: "Vídeo", plural: "Vídeos", open: "assistir no YouTube" },
+};
+const KINDS = Object.keys(KIND_INFO) as ItemKind[];
 
 function fmtDate(iso: string | null) {
   if (!iso) return "sem data";
@@ -35,6 +52,7 @@ function Nav({ health }: { health: Health | null | "erro" }) {
       <nav aria-label="Seções">
         <a href="#radar">Radar</a>
         <a href="#rascunhos">Rascunhos</a>
+        <a href="#fontes">Fontes</a>
         <a href="#proximos">Próximos passos</a>
       </nav>
       <span className={`api-dot ${ok ? "on" : health === "erro" ? "off" : ""}`} title="Status da API">
@@ -50,17 +68,20 @@ function Hero({ data, onCollect, collecting }: { data: ItemsResponse | null; onC
   const [shape, setShape] = useState<"dna" | "coração">("dna");
   const onShape = useCallback((s: "dna" | "coração") => setShape(s), []);
   const top = data?.items[0];
-  const count = data?.items.length ?? 0;
+  const total = data?.total_collected ?? 0;
+  const shown = data?.items.length ?? 0;
   const lines = useMemo(
     () => [
-      "$ laias radar coletar --fonte pubmed --dias 7",
-      count ? `  ↳ ${count} itens em ${data ? weekLabel(data.week).toLowerCase() : ""}` : "  ↳ aguardando a primeira coleta",
-      "$ laias radar resumir --idioma pt-BR",
-      "  ↳ resumo · tema · nota de relevância",
-      "$ laias radar ordenar --por relevancia",
-      top ? `  ↳ topo: ${top.relevance}/100 · ${top.theme.toLowerCase()}` : "  ↳ pronto para ordenar",
+      "$ laias radar varrer --artigos --preprints --noticias --youtube",
+      total
+        ? `  ↳ ${total} itens de ${data?.sources_count ?? 0} fontes em ${data ? weekLabel(data.week).toLowerCase() : ""}`
+        : "  ↳ aguardando a primeira varredura",
+      "$ laias radar filtrar --publico laias --sem-duplicatas",
+      total ? `  ↳ ${shown} destaques para a liga` : "  ↳ medicina · ia · tecnologia em saúde",
+      "$ laias radar ordenar --por interesse",
+      top ? `  ↳ topo: ${top.relevance}/100 · ${KIND_INFO[top.kind]?.label.toLowerCase() ?? top.kind} · ${top.source_name}` : "  ↳ pronto para ordenar",
     ],
-    [count, data, top],
+    [total, shown, data, top],
   );
 
   return (
@@ -75,19 +96,20 @@ function Hero({ data, onCollect, collecting }: { data: ItemsResponse | null; onC
             <span>O que aconteceu em IA na saúde,</span> <span className="dim">resumido toda semana.</span>
           </h1>
           <p className="lede">
-            O Radar busca artigos novos no PubMed, resume cada um em português, dá um tema e uma nota de relevância — e
-            transforma o melhor em rascunho de post. Uma pessoa da liga sempre revisa antes de publicar.
+            O Radar varre revistas científicas, preprints, portais de notícia e canais do YouTube, em português e inglês,
+            e mostra só o que interessa a quem estuda e ensina medicina. O melhor vira rascunho de post — e uma pessoa da
+            liga sempre revisa antes de publicar.
           </p>
           <div className="actions">
             <a className="btn primary" href="#radar">
               Abrir o radar da semana
             </a>
             <button className="btn ghost" type="button" onClick={onCollect} disabled={collecting}>
-              {collecting ? "Coletando no PubMed…" : "Coletar artigos agora"}
+              {collecting ? "Varrendo as fontes…" : "Varrer as fontes agora"}
             </button>
           </div>
         </div>
-        <Terminal lines={lines} status={`monitor: forma=${shape} · 68 bpm · fonte=pubmed`} />
+        <Terminal lines={lines} status={`monitor: forma=${shape} · 68 bpm · fontes=${data?.sources_count ?? 0}`} />
       </div>
     </section>
   );
@@ -111,6 +133,8 @@ function Radar({
   setWeek,
   theme,
   setTheme,
+  kind,
+  setKind,
   q,
   setQ,
   onOpen,
@@ -124,6 +148,8 @@ function Radar({
   setWeek: (w: string) => void;
   theme: string;
   setTheme: (t: string) => void;
+  kind: string;
+  setKind: (k: string) => void;
   q: string;
   setQ: (q: string) => void;
   onOpen: (it: Item) => void;
@@ -143,7 +169,12 @@ function Radar({
         <div className="radar-head">
           <div>
             <p className="eyebrow mono">{data ? weekLabel(data.week) : "Radar"}</p>
-            <h2>Radar da semana, do mais relevante ao menos</h2>
+            <h2>Destaques da semana para a liga</h2>
+            {data && data.total_collected > 0 && (
+              <p className="funnel mono">
+                <b>{data.total_collected}</b> itens sobre IA e saúde, de <b>{data.sources_count}</b> fontes → <b>{items.length}</b> em destaque
+              </p>
+            )}
           </div>
           <div className="radar-tools">
             {data && data.weeks.length > 1 && (
@@ -163,6 +194,14 @@ function Radar({
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="título, tema, revista…" />
             </label>
           </div>
+        </div>
+
+        <div className="kinds" role="tablist" aria-label="Filtrar por tipo">
+          {[["", "Tudo"] as const, ...KINDS.map((k) => [k, KIND_INFO[k].plural] as const)].map(([k, label]) => (
+            <button key={k || "all"} type="button" role="tab" aria-selected={kind === k} className={`kind-tab ${kind === k ? "on" : ""}`} onClick={() => setKind(k)}>
+              {label}
+            </button>
+          ))}
         </div>
 
         {themes.length > 0 && (
@@ -195,23 +234,34 @@ function Radar({
         ) : items.length === 0 ? (
           <div className="empty">
             <p className="mono">$ laias radar listar → 0 itens</p>
-            <p>Nenhum item nesta seleção. Rode a primeira coleta no PubMed para preencher o radar.</p>
+            <p>Nenhum item nesta seleção. Rode uma varredura nas fontes para preencher o radar.</p>
             <button className="btn primary" type="button" onClick={onCollect} disabled={collecting}>
-              {collecting ? "Coletando…" : "Coletar artigos agora"}
+              {collecting ? "Varrendo…" : "Varrer as fontes agora"}
             </button>
           </div>
         ) : (
           <ol className="rows">
             {items.map((it, i) => (
               <li key={it.id}>
-                <button type="button" className="row" onClick={() => onOpen(it)}>
+                <button type="button" className={`row ${it.image_url ? "has-thumb" : ""}`} onClick={() => onOpen(it)}>
                   <span className="rank mono">{String(i + 1).padStart(2, "0")}</span>
+                  {it.image_url && (
+                    <span className={`thumb k-${it.kind}`}>
+                      <img src={it.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                    </span>
+                  )}
                   <span className="row-main">
+                    <span className="row-kicker mono">
+                      <span className={`kind k-${it.kind}`}>{KIND_INFO[it.kind]?.label ?? it.kind}</span>
+                      {it.source_name}
+                      {it.lang === "pt" && <span className="lang">PT</span>}
+                      {it.mentions > 1 && <span className="hot">em {it.mentions} fontes</span>}
+                    </span>
                     <span className="row-title">{it.title}</span>
                     <span className="row-sum">{it.summary_pt}</span>
                     <span className="row-meta mono">
                       <span className="tag">{it.theme}</span>
-                      {it.journal ?? "—"} · {fmtDate(it.published_at)}
+                      {fmtDate(it.published_at)}
                     </span>
                   </span>
                   <span className="row-score">
@@ -326,13 +376,22 @@ function ItemDrawer({ item, onClose, onDraftsChanged }: { item: Item; onClose: (
           ✕
         </button>
         <p className="eyebrow mono">
-          {item.source.toUpperCase()} · {item.source_id} · {fmtDate(item.published_at)}
+          {KIND_INFO[item.kind]?.label ?? item.kind} · {item.source_name} · {fmtDate(item.published_at)}
+          {item.lang === "pt" ? " · PT" : ""}
         </p>
         <h3 id="drawer-title">{item.title}</h3>
-        <p className="authors">
-          {item.authors.join(", ")}
-          {item.journal ? ` — ${item.journal}` : ""}
-        </p>
+        {(item.authors.length > 0 || item.journal) && (
+          <p className="authors">
+            {item.authors.join(", ")}
+            {item.journal ? `${item.authors.length ? " — " : ""}${item.journal}` : ""}
+          </p>
+        )}
+        {item.image_url && (
+          <a className={`drawer-media k-${item.kind}`} href={item.url} target="_blank" rel="noreferrer" aria-label={KIND_INFO[item.kind]?.open}>
+            <img src={item.image_url} alt="" referrerPolicy="no-referrer" />
+            {item.kind === "video" && <span className="play" aria-hidden="true">▶</span>}
+          </a>
+        )}
 
         <div className="score-card">
           <div>
@@ -358,8 +417,9 @@ function ItemDrawer({ item, onClose, onDraftsChanged }: { item: Item; onClose: (
         <p className="method mono">
           resumo: {item.summary_method === "heuristico" ? "heurístico (sem IA ainda)" : "modelo de linguagem"} ·{" "}
           <a href={item.url} target="_blank" rel="noreferrer">
-            abrir no PubMed ↗
+            {KIND_INFO[item.kind]?.open ?? "abrir na fonte"} ↗
           </a>
+          {item.mentions > 1 && ` · a mesma história apareceu em ${item.mentions} fontes`}
         </p>
 
         <h4>Gerar rascunho</h4>
@@ -435,11 +495,51 @@ function DraftsBoard({ drafts, items, onOpen }: { drafts: Draft[]; items: Map<nu
   );
 }
 
+function Sources({ refresh }: { refresh: number }) {
+  const [sources, setSources] = useState<Source[]>([]);
+  useEffect(() => {
+    api.sources().then(setSources).catch(() => setSources([]));
+  }, [refresh]);
+  if (sources.length === 0) return null;
+  const active = sources.filter((s) => s.enabled);
+  return (
+    <section className="sources" id="fontes">
+      <div className="wrap">
+        <p className="eyebrow mono">{active.length} fontes ativas · edite em backend/app/sources.yaml</p>
+        <h2>Onde o Radar procura</h2>
+        <div className="source-cols">
+          {KINDS.map((k) => {
+            const list = active.filter((s) => s.kind === k).sort((a, b) => b.weight - a.weight);
+            if (list.length === 0) return null;
+            return (
+              <div key={k} className="source-col">
+                <h3>
+                  {KIND_INFO[k].plural} <i className="mono">{list.length}</i>
+                </h3>
+                <ul>
+                  {list.map((s) => (
+                    <li key={s.id} title={s.last_error ?? undefined}>
+                      <span className={`dot ${s.last_status ?? ""}`} aria-label={s.last_status === "erro" ? "falhou na última varredura" : s.last_status === "ok" ? "ok na última varredura" : "ainda não varrida"} />
+                      {s.name}
+                      {s.lang === "pt" && <span className="lang">PT</span>}
+                      {s.last_count != null && <span className="mono muted">{s.last_count}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Roadmap() {
   const steps = [
-    { tag: "agora", title: "PubMed toda semana", text: "Coleta, resumo heurístico, tema, nota e rascunhos com um clique." },
-    { tag: "próximo", title: "Mais fontes", text: "RSS de revistas e portais, sites de notícias e canais do YouTube no mesmo radar." },
-    { tag: "próximo", title: "IA de verdade nos resumos", text: "Escolher o modelo; a chave fica no .env e nunca vai para o GitHub." },
+    { tag: "agora", title: "Varredura multifonte", text: "Revistas, preprints, notícias e YouTube, sem duplicatas, filtrados para o público da liga." },
+    { tag: "próximo", title: "IA de verdade nos resumos", text: "Escolher o modelo (ver relatório); a chave fica no .env e nunca vai para o GitHub." },
+    { tag: "próximo", title: "Varredura automática", text: "Rodar sozinha toda semana, sem ninguém clicar em nada." },
     { tag: "depois", title: "Envio semanal", text: "Os destaques da semana num e-mail ou mensagem para a diretoria." },
     { tag: "depois", title: "Palestrantes", text: "Autores brasileiros que aparecem no radar viram sugestões de convite." },
   ];
@@ -471,6 +571,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [week, setWeek] = useState("");
   const [theme, setTheme] = useState("");
+  const [kind, setKind] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Item | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -480,7 +581,7 @@ export default function App() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [h, d] = await Promise.all([api.health(), api.items({ week, theme, q })]);
+      const [h, d] = await Promise.all([api.health(), api.items({ week, theme, q, kind })]);
       setHealth(h);
       setData(d);
       setError(null);
@@ -490,7 +591,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [week, theme, q]);
+  }, [week, theme, q, kind]);
 
   const loadDrafts = useCallback(() => {
     api.drafts().then(setDrafts).catch(() => setDrafts([]));
@@ -502,12 +603,18 @@ export default function App() {
   }, [load, q]);
   useEffect(loadDrafts, [loadDrafts]);
 
+  const [scans, setScans] = useState(0);
   const collect = async () => {
     setCollecting(true);
     try {
-      const run = await api.collect();
-      setToast(run.status === "ok" ? `PubMed: ${run.found} encontrados, ${run.new} novos.` : `Coleta falhou: ${run.error ?? "erro desconhecido"}`);
+      const s = await api.collect();
+      setToast(
+        `Varredura: ${s.found} itens lidos em ${s.sources_ok} fontes, ${s.new} novos sobre IA e saúde` +
+          (s.sources_error ? ` · ${s.sources_error} fontes falharam` : "") +
+          ".",
+      );
       await load();
+      setScans((n) => n + 1);
     } catch (e) {
       setToast(`Coleta falhou: ${(e as Error).message}`);
     } finally {
@@ -535,6 +642,8 @@ export default function App() {
           setWeek={setWeek}
           theme={theme}
           setTheme={setTheme}
+          kind={kind}
+          setKind={setKind}
           q={q}
           setQ={setQ}
           onOpen={setOpen}
@@ -542,12 +651,13 @@ export default function App() {
           collecting={collecting}
         />
         <DraftsBoard drafts={drafts} items={itemMap} onOpen={setOpen} />
+        <Sources refresh={scans} />
         <Roadmap />
       </main>
       <footer className="foot">
         <div className="wrap">
           <span>LAIAS Radar · Liga Acadêmica de IA Aplicada à Saúde — FCM-MG</span>
-          <span className="mono">v0.1 · fonte: PubMed (NCBI E-utilities)</span>
+          <span className="mono">v0.2 · varredura multifonte</span>
         </div>
       </footer>
       {open && <ItemDrawer item={open} onClose={closeDrawer} onDraftsChanged={loadDrafts} />}
