@@ -1,0 +1,70 @@
+from datetime import UTC, date, datetime
+
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+def iso_week(dt: datetime) -> str:
+    y, w, _ = dt.isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+class Item(Base):
+    __tablename__ = "items"
+    __table_args__ = (UniqueConstraint("source", "source_id", name="uq_item_source"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(32), default="pubmed")
+    source_id: Mapped[str] = mapped_column(String(64))
+    url: Mapped[str] = mapped_column(String(512))
+    title: Mapped[str] = mapped_column(Text)
+    abstract: Mapped[str] = mapped_column(Text, default="")
+    summary_pt: Mapped[str] = mapped_column(Text, default="")
+    key_points: Mapped[list] = mapped_column(JSON, default=list)
+    theme: Mapped[str] = mapped_column(String(64), index=True)
+    relevance: Mapped[int] = mapped_column(Integer, default=0)
+    relevance_reason: Mapped[str] = mapped_column(String(255), default="")
+    authors: Mapped[list] = mapped_column(JSON, default=list)
+    journal: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    published_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    week: Mapped[str] = mapped_column(String(10), index=True)
+    summary_method: Mapped[str] = mapped_column(String(16), default="heuristico")
+
+    drafts: Mapped[list["Draft"]] = relationship(back_populates="item", cascade="all, delete-orphan")
+
+
+class Draft(Base):
+    __tablename__ = "drafts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(Text)
+    slides: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    hashtags: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(16), default="rascunho")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    item: Mapped[Item] = relationship(back_populates="drafts")
+
+
+class CollectionRun(Base):
+    __tablename__ = "collection_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(32))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    found: Mapped[int] = mapped_column(Integer, default=0)
+    new: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(8), default="ok")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)

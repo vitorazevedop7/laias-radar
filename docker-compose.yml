@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: laias
+      POSTGRES_PASSWORD: laias
+      POSTGRES_DB: laias_radar
+    ports:
+      - "5433:5432"
+    volumes:
+      - laias_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laias -d laias_radar"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://laias:laias@db:5432/laias_radar
+    ports:
+      - "8000:8000"
+
+volumes:
+  laias_pgdata:

@@ -1,0 +1,19 @@
+# Segredos: a chave de API fica só no .env local
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Ferramentas locais
+.taste-skill/
+.claude/settings.local.json
+*.log
