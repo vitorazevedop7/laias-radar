@@ -111,7 +111,52 @@ class SourceOut(BaseModel):
     kind: ItemKind
     lang: str
     weight: int
+    ai_health: bool
     enabled: bool
+    url: str
+    channel_id: str
     last_count: int | None
     last_status: Literal["ok", "erro"] | None
     last_error: str | None
+
+
+NewSourceType = Literal["rss", "youtube", "google_news"]
+
+
+class SourceProbeIn(BaseModel):
+    type: NewSourceType
+    address: str = Field(min_length=1, max_length=1000)  # URL do feed, link do canal ou termos de busca
+    lang: Literal["pt", "en"] = "pt"
+    ai_health: bool = False
+
+
+class SourceSample(BaseModel):
+    title: str
+    published_at: date | None
+    on_topic: bool
+
+
+class SourceProbeOut(BaseModel):
+    title: str
+    url: str
+    channel_id: str
+    total: int
+    on_topic: int
+    recent: int
+    newest: date | None
+    samples: list[SourceSample]
+
+
+class SourceCreate(SourceProbeIn):
+    name: str = Field(min_length=1, max_length=128)
+    kind: ItemKind = "noticia"
+    weight: int = Field(15, ge=0, le=30)
+
+
+class SourcePatch(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=128)
+    kind: ItemKind | None = None
+    lang: Literal["pt", "en"] | None = None
+    weight: int | None = Field(None, ge=0, le=30)
+    ai_health: bool | None = None
+    enabled: bool | None = None

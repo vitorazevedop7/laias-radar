@@ -55,12 +55,14 @@ def test_full_login_admin_then_logout(anon, monkeypatch):
     assert client.get("/api/items").status_code == 401
 
 
-def test_member_by_domain_is_not_admin(anon, monkeypatch):
+def test_member_by_domain_cannot_manage_sources(anon, monkeypatch):
     client, _ = anon
     _login(client, monkeypatch, {**PROFILE, "email": "aluna@liga.org"})
     me = client.get("/api/auth/me").json()
     assert me["authenticated"] and not me["user"]["is_admin"]
-    assert client.get("/api/items").status_code == 200
+    assert client.get("/api/sources").status_code == 200
+    r = client.post("/api/sources/test", json={"type": "google_news", "address": "ia saúde"})
+    assert r.status_code == 403 and "administradores" in r.json()["detail"]
 
 
 @pytest.mark.parametrize("profile,state,error", [

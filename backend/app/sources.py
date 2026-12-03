@@ -1,4 +1,5 @@
 """Lista de fontes da varredura, lida de app/sources.yaml (editável sem mexer no código)."""
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -58,5 +59,55 @@ def load_sources(path: Path = SOURCES_FILE) -> tuple[SourceConfig, ...]:
         return tuple(parse_sources(yaml.safe_load(f)))
 
 
-def enabled_sources() -> list[SourceConfig]:
-    return [s for s in load_sources() if s.enabled]
+# ---- Fontes no banco (a partir da v0.3) ----
+
+def to_config(row) -> SourceConfig:
+    return SourceConfig(
+        id=row.id, name=row.name, type=row.type, kind=row.kind, lang=row.lang, weight=row.weight,
+        ai_health=row.ai_health, enabled=row.enabled, url=row.url or "", channel_id=row.channel_id or "",
+    )
+
+
+def db_sources(db, enabled_only: bool = False) -> list[SourceConfig]:
+    from sqlalchemy import select
+
+    from app.models import Source
+
+    stmt = select(Source).order_by(Source.weight.desc(), Source.name)
+    if enabled_only:
+        stmt = stmt.where(Source.enabled.is_(True))
+    return [to_config(r) for r in db.scalars(stmt)]
+
+
+def seed_sources(db, path: Path = SOURCES_FILE) -> int:
+    """Primeira execução: copia o sources.yaml para o banco. Depois disso, quem manda é a tela."""
+    from sqlalchemy import func, select
+
+    from app.models import Source
+
+    if db.scalar(select(func.count(Source.id))):
+        return 0
+    configs = load_sources(path)
+    for c in configs:
+        db.add(Source(id=c.id, name=c.name, type=c.type, kind=c.kind, lang=c.lang, weight=c.weight,
+                      ai_health=c.ai_health, enabled=c.enabled, url=c.url, channel_id=c.channel_id,
+                      created_by="sources.yaml"))
+    db.commit()
+    return len(configs)
+
+
+def slugify(text: str) -> str:
+    from app.topics import fold
+
+    slug = re.sub(r"[^a-z0-9]+", "-", fold(text)).strip("-")
+    return slug[:56] or "fonte"
+
+
+def unique_source_id(db, name: str, prefix: str = "") -> str:
+    from app.models import Source
+
+    base = slugify(f"{prefix}{name}")
+    candidate, n = base, 2
+    while db.get(Source, candidate) is not None:
+        candidate, n = f"{base}-{n}", n + 1
+    return candidate

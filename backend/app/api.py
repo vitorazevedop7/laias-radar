@@ -8,9 +8,11 @@ from app.collectors.base import CollectorError
 from app.config import get_settings
 from app.db import get_db
 from app.models import CollectionRun, Draft, Item, iso_week, utcnow
-from app.auth import require_user
+from app.auth import User, require_admin, require_user
+from app.models import Source
 from app.services import default_sources, run_scan
-from app.sources import load_sources
+from app.source_input import SourceInputError, probe, resolve, safe_client
+from app.sources import SourceConfig, unique_source_id
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_user)])  # tudo aqui exige login
 public = APIRouter(prefix="/api")
@@ -128,7 +130,7 @@ def themes(week: str | None = None, db: Session = Depends(get_db)):
 def collect(body: schemas.CollectIn, db: Session = Depends(get_db)):
     """Varre todas as fontes ativas (ou uma só) e grava o que for sobre IA/tecnologia em saúde."""
     try:
-        sources = default_sources(body.source)
+        sources = default_sources(db, body.source)
     except CollectorError as e:
         raise HTTPException(400, str(e)) from e
     except (OSError, ValueError) as e:
@@ -136,21 +138,89 @@ def collect(body: schemas.CollectIn, db: Session = Depends(get_db)):
     return run_scan(db, sources, body.days, body.max_results)
 
 
+def _source_out(src: Source, run: CollectionRun | None) -> dict:
+    return {
+        "id": src.id, "name": src.name, "type": src.type, "kind": src.kind, "lang": src.lang,
+        "weight": src.weight, "ai_health": src.ai_health, "enabled": src.enabled, "url": src.url,
+        "channel_id": src.channel_id, "last_count": run.found if run else None,
+        "last_status": run.status if run else None, "last_error": run.error if run else None,
+    }
+
+
+def _last_run(db: Session, source_id: str) -> CollectionRun | None:
+    return db.scalars(select(CollectionRun).where(CollectionRun.source == source_id)
+                      .order_by(CollectionRun.id.desc()).limit(1)).first()
+
+
+def _source_or_404(db: Session, source_id: str) -> Source:
+    src = db.get(Source, source_id)
+    if not src:
+        raise HTTPException(404, "Fonte não encontrada.")
+    return src
+
+
 @router.get("/sources", response_model=list[schemas.SourceOut])
 def sources(db: Session = Depends(get_db)):
-    """Fontes do sources.yaml com o resultado da última varredura de cada uma."""
+    """Fontes da varredura com o resultado da última varredura de cada uma."""
     last: dict[str, CollectionRun] = {}
-    for run in db.scalars(select(CollectionRun).order_by(CollectionRun.id.desc()).limit(2000)):
+    for run in db.scalars(select(CollectionRun).order_by(CollectionRun.id.desc()).limit(3000)):
         last.setdefault(run.source, run)
-    out = []
-    for s in load_sources():
-        run = last.get(s.id)
-        out.append({
-            "id": s.id, "name": s.name, "type": s.type, "kind": s.kind, "lang": s.lang, "weight": s.weight,
-            "enabled": s.enabled, "last_count": run.found if run else None,
-            "last_status": run.status if run else None, "last_error": run.error if run else None,
-        })
-    return out
+    rows = db.scalars(select(Source).order_by(Source.weight.desc(), Source.name)).all()
+    return [_source_out(s, last.get(s.id)) for s in rows]
+
+
+def _probe(body: schemas.SourceProbeIn, name: str = "") -> tuple[SourceConfig, dict]:
+    with safe_client() as client:
+        try:
+            url, channel_id = resolve(body.type, body.address, body.lang, client)
+            kind = "video" if body.type == "youtube" else "noticia"
+            cfg = SourceConfig(id="teste", name=name or "Nova fonte", type=body.type, kind=kind, lang=body.lang,
+                               ai_health=body.ai_health, url=url, channel_id=channel_id)
+            return cfg, probe(cfg, client)
+        except SourceInputError as e:
+            raise HTTPException(422, str(e)) from e
+
+
+@router.post("/sources/test", response_model=schemas.SourceProbeOut)
+def test_source(body: schemas.SourceProbeIn, _: User = Depends(require_admin)):
+    """Mostra o que a fonte traria (sem salvar): quantos itens, quantos sobre o assunto, exemplos."""
+    return _probe(body)[1]
+
+
+@router.post("/sources", response_model=schemas.SourceOut, status_code=201)
+def create_source(body: schemas.SourceCreate, user: User = Depends(require_admin), db: Session = Depends(get_db)):
+    cfg, _ = _probe(body, body.name)  # só salva fonte que funciona
+    dup = db.scalars(select(Source).where(Source.type == cfg.type, Source.url == cfg.url,
+                                          Source.channel_id == cfg.channel_id)).first()
+    if dup:
+        raise HTTPException(409, f"Essa fonte já existe: {dup.name}.")
+    prefix = {"youtube": "yt-", "google_news": "gn-"}.get(cfg.type, "")
+    src = Source(id=unique_source_id(db, body.name, prefix), name=body.name.strip(), type=cfg.type,
+                 kind="video" if cfg.type == "youtube" else body.kind, lang=body.lang, weight=body.weight,
+                 ai_health=body.ai_health, enabled=True, url=cfg.url, channel_id=cfg.channel_id,
+                 created_by=user.email)
+    db.add(src)
+    db.commit()
+    return _source_out(src, None)
+
+
+@router.patch("/sources/{source_id}", response_model=schemas.SourceOut)
+def patch_source(source_id: str, body: schemas.SourcePatch, _: User = Depends(require_admin),
+                 db: Session = Depends(get_db)):
+    src = _source_or_404(db, source_id)
+    for field, value in body.model_dump(exclude_none=True).items():
+        setattr(src, field, value.strip() if isinstance(value, str) and field == "name" else value)
+    src.updated_at = utcnow()
+    db.commit()
+    return _source_out(src, _last_run(db, src.id))
+
+
+@router.delete("/sources/{source_id}", status_code=204)
+def delete_source(source_id: str, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Remove a fonte da varredura. Itens já coletados dela continuam no radar."""
+    db.delete(_source_or_404(db, source_id))
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/runs", response_model=list[schemas.RunOut])

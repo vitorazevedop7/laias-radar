@@ -11,7 +11,7 @@ from app.ai.base import RawItem
 from app.collectors import CollectorError, build_collector
 from app.collectors.base import Collector
 from app.models import CollectionRun, Item, iso_week, utcnow
-from app.sources import SourceConfig, load_sources
+from app.sources import SourceConfig, db_sources
 from app.topics import dedupe_key, is_relevant_topic, lead
 
 DEDUPE_WINDOW = timedelta(days=21)
@@ -37,11 +37,8 @@ def _key(title: str) -> str:
     return key if len(key.split()) >= 4 else ""  # títulos curtos ("Episódio 5") não servem de chave
 
 
-def source_index() -> dict[str, SourceConfig]:
-    try:
-        return {s.id: s for s in load_sources()}
-    except (OSError, ValueError):
-        return {}
+def source_index(db: Session) -> dict[str, SourceConfig]:
+    return {s.id: s for s in db_sources(db)}
 
 
 def item_to_raw(it: Item, cfg: SourceConfig | None = None) -> RawItem:
@@ -174,8 +171,8 @@ def _merge_mention(dup: Item, raw: RawItem, dup_cfg: SourceConfig | None) -> Non
     apply_summary(dup, item_to_raw(dup, dup_cfg))
 
 
-def default_sources(source: str) -> list[SourceConfig]:
-    srcs = [s for s in load_sources() if s.enabled]
+def default_sources(db: Session, source: str) -> list[SourceConfig]:
+    srcs = db_sources(db, enabled_only=True)
     if source == "all":
         return srcs
     chosen = [s for s in srcs if s.id == source]

@@ -74,17 +74,19 @@ class FakeCollector:
         return [RawItem("pubmed", "42", "https://x/42", "AI in radiology imaging", "Imaging study.")]
 
 
-def _sources(monkeypatch, fail=False):
-    from app.sources import SourceConfig
+def _sources(monkeypatch, session_factory, fail=False):
+    from app.models import Source
 
-    cfg = SourceConfig(id="pubmed", name="PubMed", type="pubmed", kind="artigo", weight=18, ai_health=True)
-    monkeypatch.setattr("app.services.load_sources", lambda: (cfg,))
-    monkeypatch.setattr("app.api.load_sources", lambda: (cfg,))
+    with session_factory() as db:
+        if not db.get(Source, "pubmed"):
+            db.add(Source(id="pubmed", name="PubMed", type="pubmed", kind="artigo", lang="en", weight=18,
+                          ai_health=True, enabled=True, url="", channel_id=""))
+            db.commit()
     monkeypatch.setattr("app.services.build_collector", lambda c: FakeCollector(fail))
 
 
-def test_collect_dedupes_and_records_errors(client, monkeypatch):
-    _sources(monkeypatch)
+def test_collect_dedupes_and_records_errors(client, monkeypatch, session_factory):
+    _sources(monkeypatch, session_factory)
     first = client.post("/api/collect", json={}).json()
     second = client.post("/api/collect", json={}).json()
     assert (first["found"], first["new"], first["sources_ok"]) == (1, 1, 1)
@@ -92,7 +94,7 @@ def test_collect_dedupes_and_records_errors(client, monkeypatch):
     item = client.get("/api/items").json()["items"][0]
     assert (item["kind"], item["source_name"], item["mentions"]) == ("artigo", "PubMed", 1)
 
-    _sources(monkeypatch, fail=True)
+    _sources(monkeypatch, session_factory, fail=True)
     bad = client.post("/api/collect", json={}).json()
     assert bad["sources_error"] == 1 and "PubMed" in bad["runs"][0]["error"]
     runs = client.get("/api/runs").json()

@@ -11,12 +11,15 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.api import public, router
 from app.auth import router as auth_router
 from app.config import get_settings
-from app.db import init_db
+from app.db import SessionLocal, init_db
+from app.sources import seed_sources
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    with SessionLocal() as db:
+        seed_sources(db)
     yield
 
 

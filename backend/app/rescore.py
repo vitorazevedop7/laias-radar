@@ -13,8 +13,8 @@ from app.services import _key, apply_summary, item_to_raw, source_index
 
 def rescore() -> int:
     init_db()
-    sources = source_index()
     with SessionLocal() as db:
+        sources = source_index(db)
         items = db.scalars(select(Item)).all()
         for it in items:
             if not it.dedupe_key:  # itens da v0.1, de antes da deduplicação
