@@ -13,6 +13,7 @@ dependencies = [
     "feedparser>=6.0.14",
     "pyyaml>=6.0.4",
     "alembic>=1.20.1",
+    "itsdangerous>=2.2.0",
 ]
 
 [dependency-groups]
