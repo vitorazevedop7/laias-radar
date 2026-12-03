@@ -6,28 +6,18 @@ import {
   type DraftStatus,
   type Health,
   type Item,
-  type ItemKind,
   type ItemsResponse,
-  type Source,
+  type Me,
+  UNAUTHORIZED_EVENT,
 } from "./api";
+import { LoginScreen, UserChip, loginErrorFromUrl } from "./Auth";
+import { SourcesSection } from "./SourcesSection";
 import { VitalSigns } from "./VitalSigns";
 import { Terminal } from "./Terminal";
+import { KIND_INFO, KINDS, fmtDate } from "./labels";
 
 const KIND_LABEL: Record<DraftKind, string> = { blog: "Post de blog", legenda: "Legenda", carrossel: "Carrossel" };
 const STATUS_LABEL: Record<DraftStatus, string> = { rascunho: "Rascunho", revisado: "Revisado", aprovado: "Aprovado" };
-const KIND_INFO: Record<ItemKind, { label: string; plural: string; open: string }> = {
-  artigo: { label: "Artigo", plural: "Artigos", open: "ler o artigo" },
-  preprint: { label: "Preprint", plural: "Preprints", open: "ler o preprint" },
-  noticia: { label: "Notícia", plural: "Notícias", open: "ler a notícia" },
-  video: { label: "Vídeo", plural: "Vídeos", open: "assistir no YouTube" },
-};
-const KINDS = Object.keys(KIND_INFO) as ItemKind[];
-
-function fmtDate(iso: string | null) {
-  if (!iso) return "sem data";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
-}
 function weekLabel(w: string) {
   const m = /^(\d{4})-W(\d{2})$/.exec(w);
   return m ? `Semana ${Number(m[2])} · ${m[1]}` : w;
@@ -35,7 +25,7 @@ function weekLabel(w: string) {
 
 /* ------------------------------------------------------------------ */
 
-function Nav({ health }: { health: Health | null | "erro" }) {
+function Nav({ health, me }: { health: Health | null | "erro"; me: Me }) {
   const ok = health && health !== "erro";
   return (
     <header className="nav">
@@ -58,6 +48,7 @@ function Nav({ health }: { health: Health | null | "erro" }) {
       <span className={`api-dot ${ok ? "on" : health === "erro" ? "off" : ""}`} title="Status da API">
         {ok ? `API · ${health.items} itens · IA: ${health.ai_provider}` : health === "erro" ? "API offline" : "conectando…"}
       </span>
+      {me.user && <UserChip user={me.user} localMode={me.auth_disabled} />}
     </header>
   );
 }
@@ -495,49 +486,10 @@ function DraftsBoard({ drafts, items, onOpen }: { drafts: Draft[]; items: Map<nu
   );
 }
 
-function Sources({ refresh }: { refresh: number }) {
-  const [sources, setSources] = useState<Source[]>([]);
-  useEffect(() => {
-    api.sources().then(setSources).catch(() => setSources([]));
-  }, [refresh]);
-  if (sources.length === 0) return null;
-  const active = sources.filter((s) => s.enabled);
-  return (
-    <section className="sources" id="fontes">
-      <div className="wrap">
-        <p className="eyebrow mono">{active.length} fontes ativas · edite em backend/app/sources.yaml</p>
-        <h2>Onde o Radar procura</h2>
-        <div className="source-cols">
-          {KINDS.map((k) => {
-            const list = active.filter((s) => s.kind === k).sort((a, b) => b.weight - a.weight);
-            if (list.length === 0) return null;
-            return (
-              <div key={k} className="source-col">
-                <h3>
-                  {KIND_INFO[k].plural} <i className="mono">{list.length}</i>
-                </h3>
-                <ul>
-                  {list.map((s) => (
-                    <li key={s.id} title={s.last_error ?? undefined}>
-                      <span className={`dot ${s.last_status ?? ""}`} aria-label={s.last_status === "erro" ? "falhou na última varredura" : s.last_status === "ok" ? "ok na última varredura" : "ainda não varrida"} />
-                      {s.name}
-                      {s.lang === "pt" && <span className="lang">PT</span>}
-                      {s.last_count != null && <span className="mono muted">{s.last_count}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Roadmap() {
   const steps = [
     { tag: "agora", title: "Varredura multifonte", text: "Revistas, preprints, notícias e YouTube, sem duplicatas, filtrados para o público da liga." },
+    { tag: "agora", title: "Login e fontes pela tela", text: "Entrada com Google para membros autorizados; administradores adicionam e testam fontes." },
     { tag: "próximo", title: "IA de verdade nos resumos", text: "Escolher o modelo (ver relatório); a chave fica no .env e nunca vai para o GitHub." },
     { tag: "próximo", title: "Varredura automática", text: "Rodar sozinha toda semana, sem ninguém clicar em nada." },
     { tag: "depois", title: "Envio semanal", text: "Os destaques da semana num e-mail ou mensagem para a diretoria." },
@@ -546,7 +498,7 @@ function Roadmap() {
   return (
     <section className="roadmap" id="proximos">
       <div className="wrap">
-        <p className="eyebrow mono">Versão 0.1 · para planejar</p>
+        <p className="eyebrow mono">Versão 0.3 · para planejar</p>
         <h2>Próximos passos do Radar</h2>
         <ol className="steps">
           {steps.map((s) => (
@@ -564,7 +516,55 @@ function Roadmap() {
 
 /* ------------------------------------------------------------------ */
 
-export default function App() {
+/* ------------------------------------------------------------------ */
+/* Raiz: confere a sessão antes de mostrar o Radar.                   */
+
+export default function Root() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [loginError] = useState(loginErrorFromUrl);
+  const [failed, setFailed] = useState(false);
+
+  const check = useCallback(() => {
+    api
+      .me()
+      .then((m) => {
+        setMe(m);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
+  }, []);
+
+  useEffect(() => {
+    check();
+    // A API respondeu 401 no meio do uso (sessão expirou ou acesso removido): volta para o login.
+    const onUnauthorized = () => setMe((m) => (m ? { ...m, authenticated: false, user: null } : m));
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, [check]);
+
+  if (failed) {
+    return (
+      <main className="login">
+        <section className="login-card">
+          <h1>
+            LAIAS <span>Radar</span>
+          </h1>
+          <p className="login-error" role="alert">
+            Não consegui falar com a API. Ela está rodando na porta 8000?
+          </p>
+          <button className="btn ghost" type="button" onClick={check}>
+            Tentar de novo
+          </button>
+        </section>
+      </main>
+    );
+  }
+  if (me === null) return <div className="boot mono" aria-busy="true">conectando…</div>;
+  if (!me.authenticated || !me.user) return <LoginScreen me={me} error={loginError} />;
+  return <App me={me} />;
+}
+
+function App({ me }: { me: Me }) {
   const [health, setHealth] = useState<Health | null | "erro">(null);
   const [data, setData] = useState<ItemsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -631,7 +631,7 @@ export default function App() {
       <a className="skip" href="#radar">
         Pular para o radar
       </a>
-      <Nav health={health} />
+      <Nav health={health} me={me} />
       <main>
         <Hero data={data} onCollect={collect} collecting={collecting} />
         <Radar
@@ -651,13 +651,13 @@ export default function App() {
           collecting={collecting}
         />
         <DraftsBoard drafts={drafts} items={itemMap} onOpen={setOpen} />
-        <Sources refresh={scans} />
+        <SourcesSection refresh={scans} isAdmin={!!me.user?.is_admin} />
         <Roadmap />
       </main>
       <footer className="foot">
         <div className="wrap">
           <span>LAIAS Radar · Liga Acadêmica de IA Aplicada à Saúde — FCM-MG</span>
-          <span className="mono">v0.2 · varredura multifonte</span>
+          <span className="mono">v0.3 · login e fontes pela tela</span>
         </div>
       </footer>
       {open && <ItemDrawer item={open} onClose={closeDrawer} onDraftsChanged={loadDrafts} />}

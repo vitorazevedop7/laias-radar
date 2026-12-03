@@ -40,15 +40,57 @@ export interface ItemsResponse {
 export interface Source {
   id: string;
   name: string;
-  type: string;
+  type: string; // rss | youtube | google_news | arxiv | medrxiv | europepmc | pubmed
   kind: ItemKind;
   lang: string;
-  weight: number;
+  weight: number; // 0-30
+  ai_health: boolean; // true = tudo da fonte é IA em saúde (não filtra)
   enabled: boolean;
+  url: string;
+  channel_id: string;
   last_count: number | null;
   last_status: "ok" | "erro" | null;
   last_error: string | null;
 }
+
+export type NewSourceType = "rss" | "youtube" | "google_news";
+
+export interface SourceProbeIn {
+  type: NewSourceType;
+  address: string; // URL do feed, link/@ do canal ou termos de busca
+  lang: "pt" | "en";
+  ai_health: boolean;
+}
+
+export interface SourceProbe {
+  title: string;
+  url: string;
+  channel_id: string;
+  total: number;
+  on_topic: number;
+  recent: number;
+  newest: string | null;
+  samples: { title: string; published_at: string | null; on_topic: boolean }[];
+}
+
+export type SourcePatch = Partial<Pick<Source, "name" | "kind" | "weight" | "ai_health" | "enabled">> & { lang?: "pt" | "en" };
+
+export interface AuthUser {
+  email: string;
+  name: string;
+  picture: string | null;
+  is_admin: boolean;
+}
+
+export interface Me {
+  authenticated: boolean;
+  auth_disabled: boolean;
+  login_available: boolean;
+  user: AuthUser | null;
+}
+
+/** Disparado quando a API responde 401 (sessão expirou ou acesso removido). */
+export const UNAUTHORIZED_EVENT = "laias:unauthorized";
 
 export interface CollectSummary {
   found: number;
@@ -94,6 +136,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...init,
   });
+  if (res.status === 401 && !path.startsWith("/auth/")) {
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
     try {
@@ -118,6 +163,14 @@ export const api = {
   themes: (week?: string) => request<{ theme: string; count: number }[]>(`/themes${week ? `?week=${encodeURIComponent(week)}` : ""}`),
   collect: (days = 7) => request<CollectSummary>("/collect", { method: "POST", body: JSON.stringify({ source: "all", days }) }),
   sources: () => request<Source[]>("/sources"),
+  testSource: (body: SourceProbeIn) => request<SourceProbe>("/sources/test", { method: "POST", body: JSON.stringify(body) }),
+  createSource: (body: SourceProbeIn & { name: string; kind: ItemKind; weight: number }) =>
+    request<Source>("/sources", { method: "POST", body: JSON.stringify(body) }),
+  updateSource: (id: string, patch: SourcePatch) =>
+    request<Source>(`/sources/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteSource: (id: string) => request<void>(`/sources/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  me: () => request<Me>("/auth/me"),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
   runs: () => request<CollectionRun[]>("/runs?limit=5"),
   drafts: (item_id?: number) => request<Draft[]>(`/drafts${item_id ? `?item_id=${item_id}` : ""}`),
   createDraft: (item_id: number, kind: DraftKind) =>
