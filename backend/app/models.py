@@ -20,9 +20,16 @@ class Item(Base):
     __table_args__ = (UniqueConstraint("source", "source_id", name="uq_item_source"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    source: Mapped[str] = mapped_column(String(32), default="pubmed")
+    source: Mapped[str] = mapped_column(String(64), default="pubmed")  # id em sources.yaml
     source_id: Mapped[str] = mapped_column(String(64))
-    url: Mapped[str] = mapped_column(String(512))
+    source_name: Mapped[str] = mapped_column(String(128), default="")  # veículo/canal/revista
+    kind: Mapped[str] = mapped_column(String(16), default="artigo", index=True)  # artigo|preprint|noticia|video
+    lang: Mapped[str] = mapped_column(String(8), default="en")
+    url: Mapped[str] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dedupe_key: Mapped[str] = mapped_column(String(200), default="", index=True)
+    mentions: Mapped[int] = mapped_column(Integer, default=1)  # veículos distintos com a mesma história
+    seen_in: Mapped[list] = mapped_column(JSON, default=list)
     title: Mapped[str] = mapped_column(Text)
     abstract: Mapped[str] = mapped_column(Text, default="")
     summary_pt: Mapped[str] = mapped_column(Text, default="")
@@ -61,7 +68,7 @@ class CollectionRun(Base):
     __tablename__ = "collection_runs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    source: Mapped[str] = mapped_column(String(32))
+    source: Mapped[str] = mapped_column(String(64))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     found: Mapped[int] = mapped_column(Integer, default=0)
