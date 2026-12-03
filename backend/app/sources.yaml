@@ -1,0 +1,1296 @@
+# Fontes do LAIAS Radar. Edite à vontade: weight 0-30 = confiança/curadoria da fonte.
+# ai_health: true = tudo da fonte é sobre IA+saúde; false = filtrar por palavras-chave.
+# Buscas do Google Notícias ficam com false: a busca traz de tudo (até pauta policial).
+# Placeholders {from} e {to} (medrxiv/europepmc) = datas YYYY-MM-DD da janela (ex.: hoje-8d .. hoje).
+# Verificado em 2026-12-03: todas as fontes abaixo responderam HTTP 200 com itens recentes (<120 dias).
+# Obs.: feeds sem data nos itens (usar data da coleta): agencia-fapesp, ScienceDirect (AI in Medicine, JBI, IJMI, CMPB).
+# Obs.: fierce-healthcare traz data em formato 'Dec 1, 2026 10:47am' (parse com dateutil).
+# Obs.: api.biorxiv.org devolve 503 intermitente -> usar retry (3-6x, 2s).
+
+sources:
+
+  # ---- 1. Periódicos científicos ----
+  - id: npj-digital-medicine
+    name: "npj Digital Medicine"
+    type: rss
+    url: "https://www.nature.com/npjdigitalmed.rss"
+    kind: artigo
+    lang: en
+    weight: 27
+    ai_health: true
+    enabled: true
+  - id: nature-medicine
+    name: "Nature Medicine"
+    type: rss
+    url: "https://www.nature.com/nm.rss"
+    kind: artigo
+    lang: en
+    weight: 24
+    ai_health: false
+    enabled: true
+  - id: nature-biomed-eng
+    name: "Nature Biomedical Engineering"
+    type: rss
+    url: "https://www.nature.com/natbiomedeng.rss"
+    kind: artigo
+    lang: en
+    weight: 20
+    ai_health: false
+    enabled: true
+  - id: communications-medicine
+    name: "Communications Medicine"
+    type: rss
+    url: "https://www.nature.com/commsmed.rss"
+    kind: artigo
+    lang: en
+    weight: 16
+    ai_health: false
+    enabled: true
+  - id: nature-machine-intelligence
+    name: "Nature Machine Intelligence"
+    type: rss
+    url: "https://www.nature.com/natmachintell.rss"
+    kind: artigo
+    lang: en
+    weight: 20
+    ai_health: false
+    enabled: true
+  - id: nature-ml-subject
+    name: "Nature - Machine learning (assunto)"
+    type: rss
+    url: "https://www.nature.com/subjects/machine-learning.rss"
+    kind: artigo
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: jmir-medical-informatics
+    name: "JMIR Medical Informatics"
+    type: rss
+    url: "https://medinform.jmir.org/feed/atom"
+    kind: artigo
+    lang: en
+    weight: 18
+    ai_health: true
+    enabled: true
+  - id: jmir-ai
+    name: "JMIR AI"
+    type: rss
+    url: "https://ai.jmir.org/feed/atom"
+    kind: artigo
+    lang: en
+    weight: 20
+    ai_health: true
+    enabled: true
+  - id: jmir
+    name: "Journal of Medical Internet Research"
+    type: rss
+    url: "https://www.jmir.org/feed/atom"
+    kind: artigo
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: jmir-mhealth
+    name: "JMIR mHealth and uHealth"
+    type: rss
+    url: "https://mhealth.jmir.org/feed/atom"
+    kind: artigo
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: jmir-formative
+    name: "JMIR Formative Research"
+    type: rss
+    url: "https://formative.jmir.org/feed/atom"
+    kind: artigo
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: bmj-health-care-informatics
+    name: "BMJ Health & Care Informatics"
+    type: rss
+    url: "https://informatics.bmj.com/rss/current.xml"
+    kind: artigo
+    lang: en
+    weight: 20
+    ai_health: true
+    enabled: true
+  - id: plos-digital-health
+    name: "PLOS Digital Health"
+    type: rss
+    url: "https://journals.plos.org/digitalhealth/feed/atom"
+    kind: artigo
+    lang: en
+    weight: 18
+    ai_health: true
+    enabled: true
+  - id: artificial-intelligence-in-medicine
+    name: "Artificial Intelligence in Medicine (Elsevier)"
+    type: rss
+    url: "https://rss.sciencedirect.com/publication/science/09333657"
+    kind: artigo
+    lang: en
+    weight: 20
+    ai_health: true
+    enabled: true
+  - id: j-biomedical-informatics
+    name: "Journal of Biomedical Informatics (Elsevier)"
+    type: rss
+    url: "https://rss.sciencedirect.com/publication/science/15320464"
+    kind: artigo
+    lang: en
+    weight: 18
+    ai_health: true
+    enabled: true
+  - id: int-j-medical-informatics
+    name: "Int. Journal of Medical Informatics (Elsevier)"
+    type: rss
+    url: "https://rss.sciencedirect.com/publication/science/13865056"
+    kind: artigo
+    lang: en
+    weight: 16
+    ai_health: true
+    enabled: true
+  - id: comput-methods-programs-biomed
+    name: "Computer Methods and Programs in Biomedicine"
+    type: rss
+    url: "https://rss.sciencedirect.com/publication/science/01692607"
+    kind: artigo
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: gn-nejm-ai
+    name: "NEJM AI (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Aai.nejm.org+when%3A90d&hl=en-US&gl=US&ceid=US:en"
+    kind: artigo
+    lang: en
+    weight: 26
+    ai_health: true
+    enabled: true
+  - id: gn-lancet-digital-health
+    name: "The Lancet Digital Health (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Athelancet.com+%22Digital+Health%22+when%3A60d&hl=en-US&gl=US&ceid=US:en"
+    kind: artigo
+    lang: en
+    weight: 24
+    ai_health: false
+    enabled: true
+
+  # ---- 2. Preprints e APIs acadêmicas (sem chave) ----
+  - id: arxiv-ai-medical
+    name: "arXiv - cs.AI/LG/CL + medical|clinical|healthcare"
+    type: arxiv
+    url: "https://export.arxiv.org/api/query?search_query=%28cat%3Acs.AI%20OR%20cat%3Acs.LG%20OR%20cat%3Acs.CL%29%20AND%20%28all%3Amedical%20OR%20all%3Aclinical%20OR%20all%3Ahealthcare%29&sortBy=submittedDate&sortOrder=descending&max_results=30"
+    kind: preprint
+    lang: en
+    weight: 12
+    ai_health: true
+    enabled: true
+  - id: arxiv-llm-clinical
+    name: "arXiv - LLMs em contexto clínico"
+    type: arxiv
+    url: "https://export.arxiv.org/api/query?search_query=%28cat%3Acs.CL%20OR%20cat%3Acs.AI%29%20AND%20%28all%3A%22clinical%22%20OR%20all%3A%22medical%22%20OR%20all%3A%22healthcare%22%20OR%20all%3A%22patient%22%29%20AND%20%28all%3A%22large%20language%20model%22%20OR%20all%3ALLM%29&sortBy=submittedDate&sortOrder=descending&max_results=30"
+    kind: preprint
+    lang: en
+    weight: 14
+    ai_health: true
+    enabled: true
+  - id: arxiv-medical-imaging
+    name: "arXiv - imagem médica (cs.CV/eess.IV)"
+    type: arxiv
+    url: "https://export.arxiv.org/api/query?search_query=%28cat%3Acs.CV%20OR%20cat%3Aeess.IV%29%20AND%20%28all%3A%22medical%20imaging%22%20OR%20all%3Aradiology%20OR%20all%3Apathology%20OR%20all%3A%22medical%20image%22%29&sortBy=submittedDate&sortOrder=descending&max_results=30"
+    kind: preprint
+    lang: en
+    weight: 11
+    ai_health: true
+    enabled: true
+  - id: medrxiv-health-informatics
+    name: "medRxiv - Health Informatics"
+    type: medrxiv
+    url: "https://api.biorxiv.org/details/medrxiv/{from}/{to}/0/json?category=health_informatics"
+    kind: preprint
+    lang: en
+    weight: 16
+    ai_health: true
+    enabled: true
+  - id: medrxiv-radiology-imaging
+    name: "medRxiv - Radiology and Imaging"
+    type: medrxiv
+    url: "https://api.biorxiv.org/details/medrxiv/{from}/{to}/0/json?category=radiology_and_imaging"
+    kind: preprint
+    lang: en
+    weight: 11
+    ai_health: false
+    enabled: true
+  - id: medrxiv-medical-education
+    name: "medRxiv - Medical Education"
+    type: medrxiv
+    url: "https://api.biorxiv.org/details/medrxiv/{from}/{to}/0/json?category=medical_education"
+    kind: preprint
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: medrxiv-health-systems-quality
+    name: "medRxiv - Health Systems and Quality Improvement"
+    type: medrxiv
+    url: "https://api.biorxiv.org/details/medrxiv/{from}/{to}/0/json?category=health_systems_and_quality_improvement"
+    kind: preprint
+    lang: en
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: europepmc-ai-clinical
+    name: "Europe PMC - IA/ML/LLM em medicina"
+    type: europepmc
+    url: "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%28%22artificial%20intelligence%22%20OR%20%22large%20language%20model%22%20OR%20%22machine%20learning%22%20OR%20%22deep%20learning%22%29%20AND%20%28clinical%20OR%20medicine%20OR%20healthcare%29%20AND%20FIRST_PDATE%3A%5B{from}%20TO%20{to}%5D&format=json&pageSize=50&sort=P_PDATE_D%20desc&resultType=core"
+    kind: artigo
+    lang: en
+    weight: 14
+    ai_health: true
+    enabled: true
+  - id: europepmc-llm-med-education
+    name: "Europe PMC - IA na educação médica"
+    type: europepmc
+    url: "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%28%22artificial%20intelligence%22%20OR%20ChatGPT%20OR%20%22large%20language%20model%22%29%20AND%20%28%22medical%20education%22%20OR%20%22medical%20students%22%29%20AND%20FIRST_PDATE%3A%5B{from}%20TO%20{to}%5D&format=json&pageSize=50&sort=P_PDATE_D%20desc&resultType=core"
+    kind: artigo
+    lang: en
+    weight: 14
+    ai_health: true
+    enabled: true
+  - id: pubmed
+    name: "PubMed"
+    type: pubmed
+    kind: artigo
+    lang: en
+    weight: 18
+    ai_health: true
+    enabled: true
+
+  # ---- 3. Notícias internacionais de saúde digital e IA ----
+  - id: stat-ai
+    name: "STAT News - Artificial Intelligence"
+    type: rss
+    url: "https://www.statnews.com/topic/artificial-intelligence/feed/"
+    kind: noticia
+    lang: en
+    weight: 26
+    ai_health: true
+    enabled: true
+  - id: stat-health-tech
+    name: "STAT News - Health Tech"
+    type: rss
+    url: "https://www.statnews.com/category/health-tech/feed/"
+    kind: noticia
+    lang: en
+    weight: 24
+    ai_health: false
+    enabled: true
+  - id: fierce-healthcare
+    name: "Fierce Healthcare"
+    type: rss
+    url: "https://www.fiercehealthcare.com/rss/xml"
+    kind: noticia
+    lang: en
+    weight: 20
+    ai_health: false
+    enabled: true
+  - id: healthcare-dive-health-it
+    name: "Healthcare Dive - Health IT"
+    type: rss
+    url: "https://www.healthcaredive.com/feeds/topic/health-it/"
+    kind: noticia
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: medical-futurist
+    name: "The Medical Futurist"
+    type: rss
+    url: "https://medicalfuturist.com/feed/"
+    kind: noticia
+    lang: en
+    weight: 22
+    ai_health: true
+    enabled: true
+  - id: medicalxpress-ai
+    name: "Medical Xpress - busca 'artificial intelligence'"
+    type: rss
+    url: "https://medicalxpress.com/rss-feed/search/?search=artificial+intelligence"
+    kind: noticia
+    lang: en
+    weight: 16
+    ai_health: true
+    enabled: true
+  - id: healthtech-magazine
+    name: "HealthTech Magazine"
+    type: rss
+    url: "https://healthtechmagazine.net/rss.xml"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: kff-health-news
+    name: "KFF Health News"
+    type: rss
+    url: "https://kffhealthnews.org/feed/"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: verge-health
+    name: "The Verge - Health"
+    type: rss
+    url: "https://www.theverge.com/rss/health/index.xml"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: ieee-spectrum-biomedical
+    name: "IEEE Spectrum - Biomedical"
+    type: rss
+    url: "https://spectrum.ieee.org/feeds/topic/biomedical.rss"
+    kind: noticia
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: ieee-spectrum-ai
+    name: "IEEE Spectrum - AI"
+    type: rss
+    url: "https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss"
+    kind: noticia
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: mit-tech-review-ai
+    name: "MIT Technology Review - AI"
+    type: rss
+    url: "https://www.technologyreview.com/topic/artificial-intelligence/feed"
+    kind: noticia
+    lang: en
+    weight: 20
+    ai_health: false
+    enabled: true
+  - id: wired-ai
+    name: "Wired - AI"
+    type: rss
+    url: "https://www.wired.com/feed/tag/ai/latest/rss"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: ars-technica-ai
+    name: "Ars Technica - AI"
+    type: rss
+    url: "https://arstechnica.com/ai/feed/"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: verge-ai
+    name: "The Verge - AI"
+    type: rss
+    url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"
+    kind: noticia
+    lang: en
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: techcrunch-ai
+    name: "TechCrunch - AI"
+    type: rss
+    url: "https://techcrunch.com/category/artificial-intelligence/feed/"
+    kind: noticia
+    lang: en
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: sciencedaily-ai
+    name: "ScienceDaily - Artificial Intelligence"
+    type: rss
+    url: "https://www.sciencedaily.com/rss/computers_math/artificial_intelligence.xml"
+    kind: noticia
+    lang: en
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: import-ai
+    name: "Import AI (Jack Clark)"
+    type: rss
+    url: "https://importai.substack.com/feed"
+    kind: noticia
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: ground-truths
+    name: "Ground Truths (Eric Topol)"
+    type: rss
+    url: "https://erictopol.substack.com/feed"
+    kind: noticia
+    lang: en
+    weight: 28
+    ai_health: true
+    enabled: true
+  - id: last-week-in-ai
+    name: "Last Week in AI"
+    type: rss
+    url: "https://lastweekin.ai/feed"
+    kind: noticia
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: one-useful-thing
+    name: "One Useful Thing (Ethan Mollick)"
+    type: rss
+    url: "https://www.oneusefulthing.org/feed"
+    kind: noticia
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: interconnects
+    name: "Interconnects (Nathan Lambert)"
+    type: rss
+    url: "https://www.interconnects.ai/feed"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: the-rundown-ai
+    name: "The Rundown AI"
+    type: rss
+    url: "https://www.therundown.ai/feed"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: bens-bites
+    name: "Ben's Bites"
+    type: rss
+    url: "https://www.bensbites.com/feed"
+    kind: noticia
+    lang: en
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: hf-blog
+    name: "Hugging Face Blog"
+    type: rss
+    url: "https://huggingface.co/blog/feed.xml"
+    kind: noticia
+    lang: en
+    weight: 16
+    ai_health: false
+    enabled: true
+  - id: google-research-blog
+    name: "Google Research Blog"
+    type: rss
+    url: "https://research.google/blog/rss/"
+    kind: noticia
+    lang: en
+    weight: 22
+    ai_health: false
+    enabled: true
+  - id: google-health-blog
+    name: "Google - Health (blog.google)"
+    type: rss
+    url: "https://blog.google/technology/health/rss/"
+    kind: noticia
+    lang: en
+    weight: 22
+    ai_health: true
+    enabled: true
+  - id: google-ai-blog
+    name: "Google - AI (blog.google)"
+    type: rss
+    url: "https://blog.google/technology/ai/rss/"
+    kind: noticia
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: deepmind-blog
+    name: "Google DeepMind Blog"
+    type: rss
+    url: "https://deepmind.google/blog/rss.xml"
+    kind: noticia
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: openai-news
+    name: "OpenAI News"
+    type: rss
+    url: "https://openai.com/news/rss.xml"
+    kind: noticia
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: microsoft-research
+    name: "Microsoft Research Blog"
+    type: rss
+    url: "https://www.microsoft.com/en-us/research/feed/"
+    kind: noticia
+    lang: en
+    weight: 16
+    ai_health: false
+    enabled: true
+  - id: bair-blog
+    name: "Berkeley AI Research (BAIR) Blog"
+    type: rss
+    url: "https://bair.berkeley.edu/blog/feed.xml"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: gn-mobihealthnews
+    name: "MobiHealthNews (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Amobihealthnews.com+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: gn-healthcare-it-news
+    name: "Healthcare IT News (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Ahealthcareitnews.com+AI+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: gn-medcity-news
+    name: "MedCity News (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Amedcitynews.com+AI+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 16
+    ai_health: false
+    enabled: true
+  - id: gn-beckers-ai
+    name: "Becker's Hospital Review - AI (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Abeckershospitalreview.com+AI+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: gn-fierce-healthcare-ai
+    name: "Fierce Healthcare - AI (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Afiercehealthcare.com+AI+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: gn-anthropic-news
+    name: "Anthropic News (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Aanthropic.com%2Fnews+when%3A60d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 16
+    ai_health: false
+    enabled: true
+
+  # ---- 4. Fontes em português (Brasil) ----
+  - id: futuro-da-saude
+    name: "Futuro da Saúde"
+    type: rss
+    url: "https://futurodasaude.com.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 24
+    ai_health: false
+    enabled: true
+  - id: medicina-sa
+    name: "Medicina S/A"
+    type: rss
+    url: "https://medicinasa.com.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 22
+    ai_health: false
+    enabled: true
+  - id: medicina-sa-ia
+    name: "Medicina S/A - tag IA"
+    type: rss
+    url: "https://medicinasa.com.br/tag/inteligencia-artificial/feed/"
+    kind: noticia
+    lang: pt
+    weight: 24
+    ai_health: true
+    enabled: true
+  - id: saude-business
+    name: "Saúde Business"
+    type: rss
+    url: "https://www.saudebusiness.com/feed"
+    kind: noticia
+    lang: pt
+    weight: 20
+    ai_health: false
+    enabled: true
+  - id: portal-hospitais-brasil
+    name: "Portal Hospitais Brasil"
+    type: rss
+    url: "https://portalhospitaisbrasil.com.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: jornal-cfm
+    name: "Portal Médico / CFM - Notícias"
+    type: rss
+    url: "https://portal.cfm.org.br/noticias/feed/"
+    kind: noticia
+    lang: pt
+    weight: 22
+    ai_health: false
+    enabled: true
+  - id: agencia-fapesp
+    name: "Agência FAPESP"
+    type: rss
+    url: "https://agencia.fapesp.br/rss/"
+    kind: noticia
+    lang: pt
+    weight: 20
+    ai_health: false
+    enabled: true
+  - id: revista-pesquisa-fapesp
+    name: "Revista Pesquisa FAPESP"
+    type: rss
+    url: "https://revistapesquisa.fapesp.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: jornal-da-usp
+    name: "Jornal da USP"
+    type: rss
+    url: "https://jornal.usp.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 20
+    ai_health: false
+    enabled: true
+  - id: sbis
+    name: "SBIS - Sociedade Brasileira de Informática em Saúde"
+    type: rss
+    url: "https://sbis.org.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 20
+    ai_health: true
+    enabled: true
+  - id: amb
+    name: "AMB - Associação Médica Brasileira"
+    type: rss
+    url: "https://amb.org.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: saude-digital-news
+    name: "Saúde Digital News"
+    type: rss
+    url: "https://saudedigitalnews.com.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: agencia-brasil-saude
+    name: "Agência Brasil - Saúde"
+    type: rss
+    url: "https://agenciabrasil.ebc.com.br/rss/saude/feed.xml"
+    kind: noticia
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: g1-saude
+    name: "g1 - Saúde"
+    type: rss
+    url: "https://g1.globo.com/rss/g1/saude/"
+    kind: noticia
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: g1-tecnologia
+    name: "g1 - Tecnologia"
+    type: rss
+    url: "https://g1.globo.com/rss/g1/tecnologia/"
+    kind: noticia
+    lang: pt
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: folha-tec
+    name: "Folha - Tec"
+    type: rss
+    url: "https://feeds.folha.uol.com.br/tec/rss091.xml"
+    kind: noticia
+    lang: pt
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: exame
+    name: "Exame"
+    type: rss
+    url: "https://exame.com/feed/"
+    kind: noticia
+    lang: pt
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: olhar-digital
+    name: "Olhar Digital"
+    type: rss
+    url: "https://olhardigital.com.br/feed/"
+    kind: noticia
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: olhar-digital-ia
+    name: "Olhar Digital - tag IA"
+    type: rss
+    url: "https://olhardigital.com.br/tag/inteligencia-artificial/feed/"
+    kind: noticia
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: tecnoblog
+    name: "Tecnoblog"
+    type: rss
+    url: "https://tecnoblog.net/feed/"
+    kind: noticia
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: canaltech
+    name: "Canaltech"
+    type: rss
+    url: "https://canaltech.com.br/rss/"
+    kind: noticia
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: tecmundo
+    name: "TecMundo"
+    type: rss
+    url: "https://rss.tecmundo.com.br/feed"
+    kind: noticia
+    lang: pt
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: gn-anvisa
+    name: "Anvisa (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Agov.br%2Fanvisa+when%3A30d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: gn-fiocruz
+    name: "Fiocruz - tecnologia/IA (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Afiocruz.br+tecnologia+OR+%22intelig%C3%AAncia+artificial%22+when%3A30d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 20
+    ai_health: false
+    enabled: true
+  - id: gn-cfm-ia
+    name: "CFM - IA (via Google News)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=site%3Aportal.cfm.org.br+%22intelig%C3%AAncia+artificial%22+when%3A90d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 22
+    ai_health: false
+    enabled: true
+
+  # ---- 5. Google News (buscas) ----
+  - id: gn-pt-ia-saude
+    name: "GN: IA + saúde"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=%22intelig%C3%AAncia+artificial%22+sa%C3%BAde+when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: gn-pt-ia-medicina
+    name: "GN: IA + medicina"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=%22intelig%C3%AAncia+artificial%22+medicina+when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: gn-pt-ia-hospital
+    name: "GN: IA hospital"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=IA+hospital+when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: gn-pt-ia-diagnostico
+    name: "GN: IA diagnóstico/radiologia/prontuário"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=%22intelig%C3%AAncia+artificial%22+diagn%C3%B3stico+OR+radiologia+OR+prontu%C3%A1rio+when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: gn-pt-saude-digital
+    name: "GN: saúde digital/telemedicina/healthtech"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=%22sa%C3%BAde+digital%22+OR+telemedicina+OR+healthtech+when%3A14d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: gn-pt-ia-cfm
+    name: "GN: CFM + IA"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=CFM+%22intelig%C3%AAncia+artificial%22+m%C3%A9dicos+when%3A30d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 16
+    ai_health: false
+    enabled: true
+  - id: gn-pt-ia-educacao-medica
+    name: "GN: IA + educação médica"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=%22intelig%C3%AAncia+artificial%22+%22faculdade+de+medicina%22+OR+%22educa%C3%A7%C3%A3o+m%C3%A9dica%22+OR+%22estudantes+de+medicina%22+when%3A30d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+    kind: noticia
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: gn-en-ai-medicine
+    name: "GN: AI + medicine"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=%22artificial+intelligence%22+medicine+when%3A7d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: gn-en-fda-ai
+    name: "GN: FDA clearance AI"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=FDA+clearance+AI+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: gn-en-llm-clinical
+    name: "GN: LLM clínico"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=LLM+clinical+OR+doctors+OR+physicians+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: gn-en-ai-radiology
+    name: "GN: AI radiologia/patologia/diagnóstico"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=AI+radiology+OR+pathology+OR+diagnosis+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: gn-en-medical-ai-models
+    name: "GN: modelos médicos (MedGemma, ChatGPT Health...)"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=MedGemma+OR+%22Med-PaLM%22+OR+%22ChatGPT+Health%22+OR+%22Claude+for+Healthcare%22+when%3A30d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: gn-en-ai-scribe
+    name: "GN: AI scribe / ambient AI"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=%22ambient+AI%22+OR+%22AI+scribe%22+clinicians+when%3A30d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: gn-en-digital-health
+    name: "GN: digital health + AI"
+    type: google_news
+    url: "https://news.google.com/rss/search?q=%22digital+health%22+AI+funding+OR+launch+when%3A14d&hl=en-US&gl=US&ceid=US:en"
+    kind: noticia
+    lang: en
+    weight: 10
+    ai_health: false
+    enabled: true
+
+  # ---- 6. YouTube ----
+  - id: yt-stanford-medicine
+    name: "Stanford Medicine"
+    type: youtube
+    channel_id: UCDrQaGaHpOav5y7m1SCSJRg
+    kind: video
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: yt-stanford-aimi
+    name: "Stanford AIMI"
+    type: youtube
+    channel_id: UCiHlZ1osvJ_1C8K5MCnJp7w
+    kind: video
+    lang: en
+    weight: 22
+    ai_health: true
+    enabled: true
+  - id: yt-harvard-medical-school
+    name: "Harvard Medical School"
+    type: youtube
+    channel_id: UCjG-bUhM813LndEDNOJNCcw
+    kind: video
+    lang: en
+    weight: 16
+    ai_health: false
+    enabled: true
+  - id: yt-mayo-clinic
+    name: "Mayo Clinic"
+    type: youtube
+    channel_id: UC8fQzKHIhSoZeSq3bwQx4mw
+    kind: video
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-mayo-clinic-platform
+    name: "Mayo Clinic Platform"
+    type: youtube
+    channel_id: UCtcT0eenQTTxIP0EkalovCg
+    kind: video
+    lang: en
+    weight: 20
+    ai_health: true
+    enabled: true
+  - id: yt-nejm-group
+    name: "NEJM Group"
+    type: youtube
+    channel_id: UCqO3GxVYutcugyknCWdAcUA
+    kind: video
+    lang: en
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: yt-jama-network
+    name: "JAMA Network"
+    type: youtube
+    channel_id: UC4p6bEngiRCN7TyTxZVJ3OQ
+    kind: video
+    lang: en
+    weight: 16
+    ai_health: false
+    enabled: true
+  - id: yt-google-health
+    name: "Google Health"
+    type: youtube
+    channel_id: UCzqcfJjCO5C1zUmnxFRGvzg
+    kind: video
+    lang: en
+    weight: 22
+    ai_health: true
+    enabled: true
+  - id: yt-two-minute-papers
+    name: "Two Minute Papers"
+    type: youtube
+    channel_id: UCbfYPyITQ-7l4upoX8nvctg
+    kind: video
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-3blue1brown
+    name: "3Blue1Brown"
+    type: youtube
+    channel_id: UCYO_jab_esuFRV4b17AJtAw
+    kind: video
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: yt-statquest
+    name: "StatQuest with Josh Starmer"
+    type: youtube
+    channel_id: UCtYLUTtgS3k1Fg4y5tAhLbw
+    kind: video
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: yt-google-deepmind
+    name: "Google DeepMind"
+    type: youtube
+    channel_id: UCP7jMXSY2xbc3KCAE0MHQ-A
+    kind: video
+    lang: en
+    weight: 16
+    ai_health: false
+    enabled: true
+  - id: yt-microsoft-research
+    name: "Microsoft Research"
+    type: youtube
+    channel_id: UCCb9_Kn8F_Opb3UCGm-lILQ
+    kind: video
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-ibm-technology
+    name: "IBM Technology"
+    type: youtube
+    channel_id: UCKWaEZ-_VweaEx1j62do_vQ
+    kind: video
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: yt-deeplearning-ai
+    name: "DeepLearning.AI"
+    type: youtube
+    channel_id: UCcIXc5mJsHVYTZR1maL5l9w
+    kind: video
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-openai
+    name: "OpenAI"
+    type: youtube
+    channel_id: UCXZCJLdBC09xxGZ6gcdrc6A
+    kind: video
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-anthropic
+    name: "Anthropic"
+    type: youtube
+    channel_id: UCrDwWp7EBBv4NwvScIpBDOA
+    kind: video
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-ai-explained
+    name: "AI Explained"
+    type: youtube
+    channel_id: UCNJ1Ymd5yFuUPtn21xtRbbw
+    kind: video
+    lang: en
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: yt-stanford-hai
+    name: "Stanford HAI"
+    type: youtube
+    channel_id: UChugFTK0KyrES9terTid8vA
+    kind: video
+    lang: en
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-computerphile
+    name: "Computerphile"
+    type: youtube
+    channel_id: UC9-y-6csu5WGm29I7JiwpnA
+    kind: video
+    lang: en
+    weight: 8
+    ai_health: false
+    enabled: true
+  - id: yt-ciencia-todo-dia
+    name: "Ciência Todo Dia"
+    type: youtube
+    channel_id: UCn9Erjy00mpnWeLnRqhsA1g
+    kind: video
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: yt-codigo-fonte-tv
+    name: "Código Fonte TV"
+    type: youtube
+    channel_id: UCFuIUoyHB12qpYa8Jpxoxow
+    kind: video
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: yt-atila-iamarino
+    name: "Atila Iamarino"
+    type: youtube
+    channel_id: UCSTlOTcyUmzvhQi6F8lFi5w
+    kind: video
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: yt-drauzio-varella
+    name: "Drauzio Varella"
+    type: youtube
+    channel_id: UC9zqTTVeClpqMQ5CLuJdWtw
+    kind: video
+    lang: pt
+    weight: 12
+    ai_health: false
+    enabled: true
+  - id: yt-futuro-da-saude
+    name: "Futuro da Saúde"
+    type: youtube
+    channel_id: UChrpXGV3SWacmrewKioaW2Q
+    kind: video
+    lang: pt
+    weight: 18
+    ai_health: false
+    enabled: true
+  - id: yt-einstein
+    name: "Hospital Israelita Albert Einstein"
+    type: youtube
+    channel_id: UCK0SYPK1n9055P-JjLkOZJw
+    kind: video
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-fiocruz
+    name: "Fiocruz"
+    type: youtube
+    channel_id: UC-6oPovE4wD_dR-Lw-WOadA
+    kind: video
+    lang: pt
+    weight: 14
+    ai_health: false
+    enabled: true
+  - id: yt-ministerio-da-saude
+    name: "Ministério da Saúde"
+    type: youtube
+    channel_id: UC12zKGLhMhDeDidoctM6BrA
+    kind: video
+    lang: pt
+    weight: 10
+    ai_health: false
+    enabled: true
+  - id: yt-tecnoblog
+    name: "Tecnoblog"
+    type: youtube
+    channel_id: UCqpNnEzmmlzBfdy3X0eMOMg
+    kind: video
+    lang: pt
+    weight: 8
+    ai_health: false
+    enabled: true
+  - id: yt-canaltech
+    name: "Canaltech"
+    type: youtube
+    channel_id: UC_bXJnsgwOqEPA_-6N6faKw
+    kind: video
+    lang: pt
+    weight: 8
+    ai_health: false
+    enabled: true
+  - id: yt-tecmundo
+    name: "TecMundo"
+    type: youtube
+    channel_id: UCdmGjywrxeOPfC7vDllmSgQ
+    kind: video
+    lang: pt
+    weight: 8
+    ai_health: false
+    enabled: true
+  - id: yt-olhar-digital
+    name: "Olhar Digital"
+    type: youtube
+    channel_id: UCGV72aVJuWP0QPNGH4YgIww
+    kind: video
+    lang: pt
+    weight: 8
+    ai_health: false
+    enabled: true
+  - id: yt-lucas-montano
+    name: "Lucas Montano"
+    type: youtube
+    channel_id: UCyHOBY6IDZF9zOKJPou2Rgg
+    kind: video
+    lang: pt
+    weight: 8
+    ai_health: false
+    enabled: true
+  - id: yt-data-science-academy
+    name: "Data Science Academy"
+    type: youtube
+    channel_id: UCyoi9yYaQRQ2F34wDLosr2A
+    kind: video
+    lang: pt
+    weight: 8
+    ai_health: false
+    enabled: true
+
+# ---- Falhas / excluídas (não habilitar) ----
+# nejm-ai RSS oficial (ai.nejm.org/action/showFeed...): HTTP 403 (bloqueio anti-bot) -> coberto por gn-nejm-ai.
+# lancet-digital-health RSS (thelancet.com/rssfeed/landig_current.xml): HTTP 403 -> coberto por gn-lancet-digital-health.
+# radiology-ai (pubs.rsna.org showFeed): HTTP 403. JAMIA (academic.oup.com/rss/site_*): 404 nos URLs tentados; sem feed achado.
+# digital-health-sage (SAGE) e eBioMedicine: 403. JAMA Netw Open: itens sem resumo e título genérico "JAMA" -> excluído.
+# mobihealthnews, healthcareitnews, medcitynews, beckershospitalreview, fiercehealthcare/ai, hitconsultant, healthleaders, rockhealth, fiercebiotech, medscape, digitalhealth.net, einstein.br/feed, futurodasaude tag feed: RSS direto 403 (anti-bot). Alternativa: Google News site: (gn-*) acima. Não foi usado spoofing de User-Agent.
+# anthropic.com/news/rss.xml: 404 (sem RSS oficial) -> gn-anthropic-news.
+# deeplearning.ai/the-batch feed: 404. stanford HAI rss: devolve HTML. wired health: 404. ms health-ai / nvidia healthcare / aws healthcare: 404.
+# veja-saude: HTTP 403 (intermitente). venturebeat-ai: último item 2026-08-27 (97d, 7 itens) -> excluído.
+# medrxiv RSS (connect.medrxiv.org): 503 / último item 2024 -> usar api.biorxiv.org.
+# Português: exame.com/tecnologia/feed: 404; Fiocruz portal RSS: 404 (-> gn-fiocruz); Ministério da Saúde RSS gov.br: último item 2026-01 (inativo); Anvisa RSS gov.br: 404 (-> gn-anvisa);
+#   canaltech-saude (último 2025-10), canaltech-ia (143d), g1-ciencia (2024), Ciência Hoje (2017), portal CFM raiz (2024), CNN Brasil/Estadão/UOL/Folha saúde: 404, ufmg: sem feed, medscape-pt: 403.
+# YouTube inativos (>120d): The Medical Futurist (2023), Andrej Karpathy (2025-02), Yannic Kilcher (2026-03, 271d), Nerdologia (2026-02, 285d), Filipe Deschamps (2025-11), Medicina SA (2025-10),
+#   AMIA, HIMSS, CFM, Fapesp, MedicinaDigital. YouTube feed vazio/sem canal: RSNA, The Lancet, @AnthropicAI (handle errado), Hipsters, USP, Afya, SBIS, Telemedicina.
