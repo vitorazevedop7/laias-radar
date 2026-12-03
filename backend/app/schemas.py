@@ -5,12 +5,18 @@ from pydantic import BaseModel, ConfigDict, Field
 
 DraftKind = Literal["blog", "legenda", "carrossel"]
 DraftStatus = Literal["rascunho", "revisado", "aprovado"]
+ItemKind = Literal["artigo", "preprint", "noticia", "video"]
 
 
 class ItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    source: Literal["pubmed"]
+    source: str
+    source_name: str
+    kind: ItemKind
+    lang: str
+    image_url: str | None
+    mentions: int
     source_id: str
     url: str
     title: str
@@ -30,7 +36,9 @@ class ItemOut(BaseModel):
 class ItemsResponse(BaseModel):
     week: str
     weeks: list[str]
-    items: list[ItemOut]
+    items: list[ItemOut]  # só os destaques (top N, com limite por veículo)
+    total_collected: int  # itens sobre IA/tecnologia em saúde guardados nessa semana
+    sources_count: int  # fontes que trouxeram algo nessa semana
 
 
 class ThemeCount(BaseModel):
@@ -46,9 +54,9 @@ class HealthOut(BaseModel):
 
 
 class CollectIn(BaseModel):
-    source: Literal["pubmed"] = "pubmed"
-    days: int = Field(7, ge=1, le=365)
-    max_results: int = Field(40, ge=1, le=200)
+    source: str = "all"  # "all" ou o id de uma fonte em sources.yaml
+    days: int = Field(7, ge=1, le=30)
+    max_results: int = Field(60, ge=1, le=200)  # por fonte
 
 
 class RunOut(BaseModel):
@@ -86,3 +94,24 @@ class DraftOut(BaseModel):
     status: DraftStatus
     created_at: datetime
     updated_at: datetime
+
+
+class CollectSummary(BaseModel):
+    found: int
+    new: int
+    sources_ok: int
+    sources_error: int
+    runs: list[RunOut]
+
+
+class SourceOut(BaseModel):
+    id: str
+    name: str
+    type: str
+    kind: ItemKind
+    lang: str
+    weight: int
+    enabled: bool
+    last_count: int | None
+    last_status: Literal["ok", "erro"] | None
+    last_error: str | None

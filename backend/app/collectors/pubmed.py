@@ -123,9 +123,3 @@ class PubMedCollector:
             if self._client is None:
                 client.close()
 
-
-
-def get_collector(source: str) -> PubMedCollector:
-    if source == "pubmed":
-        return PubMedCollector()
-    raise CollectorError(f"Fonte desconhecida: {source}")

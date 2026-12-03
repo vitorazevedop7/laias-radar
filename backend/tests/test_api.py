@@ -65,26 +65,74 @@ def test_slides_patch_rejected_for_blog(client, seeded):
 
 
 class FakeCollector:
-    source = "pubmed"
-
     def __init__(self, fail=False):
         self.fail = fail
 
     def collect(self, days, max_results):
         if self.fail:
-            raise CollectorError("Tempo esgotado ao consultar o PubMed.")
+            raise CollectorError("PubMed: tempo esgotado.")
         return [RawItem("pubmed", "42", "https://x/42", "AI in radiology imaging", "Imaging study.")]
 
 
+def _sources(monkeypatch, fail=False):
+    from app.sources import SourceConfig
+
+    cfg = SourceConfig(id="pubmed", name="PubMed", type="pubmed", kind="artigo", weight=18, ai_health=True)
+    monkeypatch.setattr("app.services.load_sources", lambda: (cfg,))
+    monkeypatch.setattr("app.api.load_sources", lambda: (cfg,))
+    monkeypatch.setattr("app.services.build_collector", lambda c: FakeCollector(fail))
+
+
 def test_collect_dedupes_and_records_errors(client, monkeypatch):
-    monkeypatch.setattr("app.api.get_collector", lambda s: FakeCollector())
+    _sources(monkeypatch)
     first = client.post("/api/collect", json={}).json()
     second = client.post("/api/collect", json={}).json()
-    assert (first["found"], first["new"], first["status"]) == (1, 1, "ok")
+    assert (first["found"], first["new"], first["sources_ok"]) == (1, 1, 1)
     assert (second["found"], second["new"]) == (1, 0)
+    item = client.get("/api/items").json()["items"][0]
+    assert (item["kind"], item["source_name"], item["mentions"]) == ("artigo", "PubMed", 1)
 
-    monkeypatch.setattr("app.api.get_collector", lambda s: FakeCollector(fail=True))
+    _sources(monkeypatch, fail=True)
     bad = client.post("/api/collect", json={}).json()
-    assert bad["status"] == "erro" and "PubMed" in bad["error"]
+    assert bad["sources_error"] == 1 and "PubMed" in bad["runs"][0]["error"]
     runs = client.get("/api/runs").json()
     assert [r["id"] for r in runs] == sorted((r["id"] for r in runs), reverse=True) and len(runs) == 3
+
+    src = client.get("/api/sources").json()
+    assert src[0]["id"] == "pubmed" and src[0]["last_status"] == "erro"
+    assert client.post("/api/collect", json={"source": "nao-existe"}).status_code == 400
+
+
+def test_items_cap_per_outlet_and_kind_filter(client, session_factory):
+    from app.services import build_item
+
+    with session_factory() as s:
+        for i in range(6):
+            s.add(build_item(RawItem("g", str(i), "u", f"AI tool for hospital patients number {i}", "",
+                                     source_name="G1", kind="noticia", lang="pt")))
+        s.add(build_item(RawItem("yt", "v", "u", "AI in medicine explained", "", source_name="Canal",
+                                 kind="video")))
+        s.commit()
+    data = client.get("/api/items").json()
+    assert data["total_collected"] == 7 and data["sources_count"] == 2
+    assert sum(i["source_name"] == "G1" for i in data["items"]) == 4  # limite por veículo
+    assert len(client.get("/api/items", params={"q": "hospital"}).json()["items"]) == 6  # busca sem limite
+    assert [i["kind"] for i in client.get("/api/items", params={"kind": "video"}).json()["items"]] == ["video"]
+
+
+def test_kind_quotas_keep_the_mix(client, session_factory):
+    from app.services import build_item
+
+    with session_factory() as s:
+        for i in range(20):  # muitos artigos fortes, de veículos diferentes
+            s.add(build_item(RawItem("pm", str(i), "u", f"Large language model trial in hospital patients {i}",
+                                     "Randomized clinical trial in Brazil.", source_name=f"J{i}", kind="artigo")))
+        for i in range(3):
+            s.add(build_item(RawItem("yt", f"v{i}", "u", f"AI in medicine explained {i}", "", source_name=f"C{i}",
+                                     kind="video")))
+        s.commit()
+    items = client.get("/api/items", params={"limit": 10}).json()["items"]
+    kinds = [i["kind"] for i in items]
+    assert kinds.count("video") == 2 and kinds.count("artigo") == 8  # cota de vídeo (20%) e o resto completa
+    rel = [i["relevance"] for i in items]
+    assert rel == sorted(rel, reverse=True)

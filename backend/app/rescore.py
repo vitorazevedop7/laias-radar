@@ -1,37 +1,27 @@
 """Reprocessa resumo, tema e relevância dos itens salvos com o provedor de IA atual.
 
-Útil quando a heurística muda ou quando um provedor de IA for escolhido:
+Útil quando a heurística, os pesos das fontes (sources.yaml) ou o provedor de IA mudam:
     uv run python -m app.rescore
 """
 
 from sqlalchemy import select
 
-from app.ai import get_ai
-from app.ai.base import RawItem
 from app.db import SessionLocal, init_db
 from app.models import Item
+from app.services import _key, apply_summary, item_to_raw, source_index
 
 
 def rescore() -> int:
     init_db()
-    summarizer, _ = get_ai()
+    sources = source_index()
     with SessionLocal() as db:
         items = db.scalars(select(Item)).all()
         for it in items:
-            r = summarizer.summarize(
-                RawItem(
-                    source=it.source,
-                    source_id=it.source_id,
-                    url=it.url,
-                    title=it.title,
-                    abstract=it.abstract or "",
-                    authors=list(it.authors or []),
-                    journal=it.journal,
-                    published_at=it.published_at,
-                )
-            )
-            it.summary_pt, it.key_points, it.theme = r.summary_pt, r.key_points, r.theme
-            it.relevance, it.relevance_reason, it.summary_method = r.relevance, r.relevance_reason, r.method
+            if not it.dedupe_key:  # itens da v0.1, de antes da deduplicação
+                it.dedupe_key = _key(it.title)
+            if not it.seen_in:
+                it.seen_in = [it.source_name or it.source]
+            apply_summary(it, item_to_raw(it, sources.get(it.source)))
         db.commit()
         return len(items)
 
