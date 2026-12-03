@@ -8,9 +8,9 @@ Para quem: o diretor de inovação da liga, que precisa
 - postar no Instagram e no blog da liga;
 - encontrar palestrantes para os alunos.
 
-## O que a versão 0.2 já faz
+## O que o Radar já faz (v0.3)
 
-1. **Varre ~140 fontes** sem chave de API (lista em `backend/app/sources.yaml`, editável):
+1. **Varre ~140 fontes** sem chave de API:
    revistas de saúde digital, PubMed, Europe PMC, medRxiv, arXiv, portais de notícia (inclusive brasileiros),
    buscas no Google Notícias e 34 canais do YouTube. Botão "Varrer as fontes agora" ou `POST /api/collect`.
 2. **Filtra pelo assunto**: fica o que fala de IA ou de tecnologia em saúde (fontes só de IA em saúde entram inteiras);
@@ -22,9 +22,33 @@ Para quem: o diretor de inovação da liga, que precisa
 5. **Resume** em português e **gera rascunhos** de post (blog, legenda, carrossel). Todo rascunho nasce como
    "Rascunho" e passa por "Revisado" → "Aprovado": uma pessoa sempre revisa antes de publicar.
 
+6. **Login com Google**: só entra quem estiver na lista do `.env`. Administradores também **adicionam, testam,
+   ligam/desligam, mudam o peso e removem fontes pela tela** (seção "Onde o Radar procura").
+
 Resumos e notas ainda vêm do provedor *heurístico* (sem IA, determinístico) — a IA ainda não foi escolhida.
 
 Ainda não: IA real nos resumos, varredura automática semanal, envio semanal, busca de palestrantes.
+
+## Login com Google
+
+1. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crie um projeto e configure a
+   **tela de consentimento OAuth** (tipo "Externo"; com o app em "Teste", adicione os e-mails da diretoria como usuários de teste).
+2. Em **Credenciais → Criar credenciais → ID do cliente OAuth**, escolha **Aplicativo da Web** e cadastre o
+   URI de redirecionamento autorizado: `http://localhost:5173/api/auth/callback` (em produção, `https://SEU-DOMINIO/api/auth/callback`).
+3. No `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, um `SESSION_SECRET` aleatório, `PUBLIC_URL` e quem pode entrar:
+   - `AUTH_ADMIN_EMAILS`: e-mails que também gerenciam fontes (ex.: o diretor de inovação);
+   - `AUTH_ALLOWED_EMAILS` / `AUTH_ALLOWED_DOMAINS`: demais membros (e-mails ou domínios inteiros).
+4. Troque `AUTH_DISABLED` para `false` e reinicie a API.
+
+Tirar alguém da lista corta o acesso na hora (o papel é conferido a cada requisição).
+`AUTH_DISABLED=true` é só para uso local sem Google: entra direto como admin "Modo local". Nunca use num servidor na internet.
+
+## Fontes
+
+Na primeira vez que a API sobe, as fontes de `backend/app/sources.yaml` são copiadas para o banco; depois disso,
+quem manda é a tela (ou a API `/api/sources`). Pela tela dá para adicionar site/RSS, canal do YouTube (link, @nome ou ID)
+e buscas no Google Notícias — toda fonte nova é testada antes de salvar. Por segurança, o servidor não busca endereços
+de rede interna.
 
 ## Como rodar
 
@@ -54,7 +78,8 @@ Migrações (Alembic) rodam sozinhas no startup; para criar uma nova: `uv run al
 
 ```
 backend/    FastAPI + SQLAlchemy 2 + PostgreSQL (ver backend/README.md)
-  app/sources.yaml  lista de fontes da varredura (peso, idioma, tipo)
+  app/sources.yaml  carga inicial das fontes (depois, editadas pela tela)
+  app/auth.py       login com Google e permissões
   app/collectors/   coletores: feeds (RSS, YouTube, Google Notícias, arXiv), Europe PMC, medRxiv, PubMed
   app/migrations/   migrações do banco (Alembic)
   app/ai/           provedores de IA (Summarizer, DraftWriter) — hoje "heuristico"
