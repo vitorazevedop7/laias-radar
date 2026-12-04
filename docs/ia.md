@@ -82,9 +82,10 @@ para a versão paga.
 
 ## Implementação (04/12/2026)
 
-- `AI_PROVIDER=gemini` + `GEMINI_API_KEY` no `.env`. Modelo em `GEMINI_MODEL`; itens por semana em `AI_TOP_N` (25).
-- Depois de cada varredura, `app/ai/enrich.py` roda em segundo plano: pega os itens da semana com maior nota que
-  ainda não têm resumo da IA e que têm texto (≥ 80 caracteres), **um item por pedido**, com pausa de 4,5 s.
+- `AI_PROVIDER=gemini` + `GEMINI_API_KEY` no `.env`. Modelo em `GEMINI_MODEL`.
+- Depois de cada varredura, `app/ai/enrich.py` roda em segundo plano e resume **os 30 destaques da semana — a mesma
+  lista que a tela mostra** (`app/highlights.py`: maior nota, no máximo 4 por veículo, cotas por tipo). Pula os que
+  já têm resumo da IA e os sem texto (< 80 caracteres); **um item por pedido**, com pausa de 4,5 s.
   Para depois de 3 falhas seguidas e tenta de novo na próxima varredura. À mão: `uv run python -m app.ai.enrich`.
 - Rascunhos (blog, legenda, carrossel) são pedidos à IA na hora; se ela falhar em ~1 min, sai o rascunho automático.
 - Pedidos com erro 429/5xx ou falha de rede são repetidos com espera; os demais erros não.
@@ -97,9 +98,9 @@ para a versão paga.
   no projeto da chave. Sem isso, passar do limite só faz a API responder erro 429 até a cota renovar.
 - **Não ative o faturamento nesse projeto** enquanto o MVP for grátis. Se um dia ativar, todo o uso do projeto passa
   a ser pago e os dados deixam de ser usados para treino.
-- Uso esperado: ~25 resumos por semana + rascunhos pedidos na tela. O limite grátis do Flash-Lite fica em torno
+- Uso esperado: ~30 resumos por semana + rascunhos pedidos na tela. O limite grátis do Flash-Lite fica em torno
   de 15 pedidos/minuto e 500/dia (números de terceiros; conferir em "Limite de taxa" no AI Studio).
-- O Radar se protege sozinho: teto de `AI_TOP_N` por semana, pausa entre pedidos e parada após 3 falhas.
+- O Radar se protege sozinho: no máximo 30 pedidos por rodada, pausa entre pedidos e parada após 3 falhas.
 
 ## Segurança das chaves
 

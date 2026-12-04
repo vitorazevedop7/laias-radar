@@ -8,6 +8,7 @@ from app.ai.enrich import enrich_in_background
 from app.collectors.base import CollectorError
 from app.config import get_settings
 from app.db import get_db
+from app.highlights import HIGHLIGHTS_LIMIT, KIND_SHARE, PER_SOURCE, pick_highlights
 from app.models import CollectionRun, Draft, Item, iso_week, utcnow
 from app.auth import User, require_admin, require_user
 from app.models import Source
@@ -47,48 +48,14 @@ def _weeks(db: Session) -> list[str]:
     return list(db.scalars(select(Item.week).distinct().order_by(Item.week.desc())))
 
 
-# Fração máxima de cada tipo na lista "Todos": artigos não engolem notícias e vídeos.
-KIND_SHARE = {"artigo": 0.3, "preprint": 0.1, "noticia": 0.4, "video": 0.2}
-
-
-def _pick_highlights(rows: list[Item], limit: int, per_source: int | None,
-                     kind_share: dict[str, float] | None) -> list[Item]:
-    """Os mais relevantes, com limite por veículo e cotas por tipo; vaga que sobra vai para a maior nota."""
-    picked: list[Item] = []
-    skipped: list[Item] = []
-    per: dict[str, int] = {}
-    per_kind: dict[str, int] = {}
-    for it in rows:
-        outlet = it.source_name or it.source
-        if per_source is not None and per.get(outlet, 0) >= per_source:
-            continue  # diversidade: nenhum veículo domina a lista
-        if kind_share is not None and per_kind.get(it.kind, 0) >= round(limit * kind_share.get(it.kind, 1)):
-            skipped.append(it)
-            continue
-        per[outlet] = per.get(outlet, 0) + 1
-        per_kind[it.kind] = per_kind.get(it.kind, 0) + 1
-        picked.append(it)
-        if len(picked) >= limit:
-            return picked
-    for it in skipped:  # cotas não preenchidas: completa com o que ficou de fora
-        outlet = it.source_name or it.source
-        if per_source is not None and per.get(outlet, 0) >= per_source:
-            continue
-        per[outlet] = per.get(outlet, 0) + 1
-        picked.append(it)
-        if len(picked) >= limit:
-            break
-    return sorted(picked, key=lambda i: (-i.relevance, i.id))
-
-
 @router.get("/items", response_model=schemas.ItemsResponse)
 def list_items(
     week: str | None = None,
     theme: str | None = None,
     q: str | None = None,
     kind: schemas.ItemKind | None = None,
-    limit: int = Query(30, ge=1, le=200),
-    per_source: int = Query(4, ge=1, le=200),
+    limit: int = Query(HIGHLIGHTS_LIMIT, ge=1, le=200),
+    per_source: int = Query(PER_SOURCE, ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     """Destaques da semana: os mais relevantes, no máximo `per_source` por veículo (sem busca)."""
@@ -107,7 +74,7 @@ def list_items(
         stmt = stmt.where(or_(Item.title.ilike(like), Item.summary_pt.ilike(like), Item.abstract.ilike(like),
                               Item.source_name.ilike(like)))
     rows = db.scalars(stmt.order_by(Item.relevance.desc(), Item.id)).all()
-    picked = _pick_highlights(rows, limit, None if q else per_source, None if (q or kind) else KIND_SHARE)
+    picked = pick_highlights(rows, limit, None if q else per_source, None if (q or kind) else KIND_SHARE)
     return {"week": week, "weeks": weeks, "items": picked, "total_collected": total,
             "sources_count": sources_count}
 

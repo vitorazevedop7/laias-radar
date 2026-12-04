@@ -26,7 +26,7 @@ Para quem: o diretor de inovação da liga, que precisa
 6. **Login com Google**: só entra quem estiver na lista do `.env`. Administradores também **adicionam, testam,
    ligam/desligam, mudam o peso e removem fontes pela tela** (seção "Onde o Radar procura").
 
-Notas e temas vêm de regras (provedor *heurístico*, sem IA). Com `AI_PROVIDER=gemini`, o **Gemini Flash-Lite** (plano grátis) escreve em português o resumo dos itens do topo de cada semana (`AI_TOP_N`, padrão 25) logo depois da varredura, e os rascunhos de post pedidos na tela. Se a IA falhar ou a cota acabar, fica o resumo automático. Tudo o que a IA escreve é rascunho: alguém revisa antes de publicar. Detalhes em [`docs/ia.md`](docs/ia.md).
+Notas e temas vêm de regras (provedor *heurístico*, sem IA). Com `AI_PROVIDER=gemini`, o **Gemini Flash-Lite** (plano grátis) escreve em português o resumo dos 30 destaques da semana (a mesma lista da tela) logo depois da varredura, e os rascunhos de post pedidos na tela. Se a IA falhar ou a cota acabar, fica o resumo automático. Tudo o que a IA escreve é rascunho: alguém revisa antes de publicar. Detalhes em [`docs/ia.md`](docs/ia.md).
 
 Ainda não: varredura automática semanal, envio semanal, busca de palestrantes.
 

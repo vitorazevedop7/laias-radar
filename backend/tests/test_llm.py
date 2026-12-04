@@ -1,16 +1,18 @@
 """Provedor LLM (Gemini): cliente, resumos do topo e rascunhos — tudo sem rede (httpx.MockTransport)."""
 import json
+from datetime import date
 from types import SimpleNamespace
 
 import httpx
 import pytest
 from sqlalchemy import select
 
+from app.ai.base import RawItem
 from app.ai.enrich import enrich_week
 from app.ai.heuristic import HeuristicDraftWriter
 from app.ai.llm import AI_DRAFT_FOOTER, LLMClient, LLMDraftWriter, LLMError, LLMSummarizer
 from app.models import Item
-from app.services import apply_summary, item_to_raw
+from app.services import apply_summary, build_item, item_to_raw
 
 KEY = "chave-de-teste-nao-real"
 
@@ -128,48 +130,64 @@ def long_texts(db):
     db.commit()
 
 
-def test_enrich_week_summarizes_only_top_items_with_text(session_factory, seeded):
+def no_wait(_):
+    return None
+
+
+def test_enrich_week_summarizes_exactly_the_highlights_shown(client, session_factory, seeded):
     with session_factory() as db:
+        # Seis notícias do mesmo veículo: a tela mostra no máximo 4 dele.
+        for n in range(6):
+            raw = RawItem("x", f"v{n}", f"https://v/{n}", f"Hospital usa IA generativa no SUS caso {n}",
+                          "Large language model chatbot deployed in Brazilian hospital SUS. " * 3,
+                          source_name="Veículo X", kind="noticia", lang="pt", published_at=date.today())
+            db.add(build_item(raw))
+        db.commit()
         long_texts(db)
         empty = db.scalars(select(Item).where(Item.source_id == "3")).one()
-        empty.abstract = ""  # sem texto: fica com o heurístico
+        empty.abstract = ""  # sem texto: fica com o resumo automático
         db.commit()
         fake = FakeSummarizer()
-        result = enrich_week(db, fake, seeded["current"], limit=1, sleep=lambda _: None)
-        assert result["summarized"] == 1
-        top = db.scalars(select(Item).where(Item.week == seeded["current"])
-                         .order_by(Item.relevance.desc())).first()
-        assert fake.calls == [top.id] and top.summary_method == "llm"
-        # Limite por semana: rodar de novo não gasta mais pedidos.
+        result = enrich_week(db, fake, seeded["current"], sleep=no_wait)
+    shown = {i["id"] for i in client.get("/api/items").json()["items"]}
+    assert set(fake.calls) == shown - {empty.id}
+    assert result["summarized"] == len(shown) - 1
+    with session_factory() as db:
+        veiculo = db.scalars(select(Item).where(Item.source_name == "Veículo X")).all()
+        assert sum(i.summary_method == "llm" for i in veiculo) == 4
+        # Rodar de novo não gasta pedidos.
         again = FakeSummarizer()
-        assert enrich_week(db, again, seeded["current"], limit=1, sleep=lambda _: None)["already"] == 1
+        assert enrich_week(db, again, seeded["current"], sleep=no_wait)["summarized"] == 0
         assert again.calls == []
-        # Com limite maior, pega o próximo com texto e pula o vazio.
-        more = FakeSummarizer()
-        enrich_week(db, more, seeded["current"], limit=5, sleep=lambda _: None)
-        assert empty.id not in more.calls and len(more.calls) == 1
 
 
-def test_enrich_week_follows_new_items_that_reach_the_top(session_factory, seeded):
+def test_enrich_week_follows_new_items_that_reach_the_highlights(session_factory, seeded):
     with session_factory() as db:
         long_texts(db)
-        enrich_week(db, FakeSummarizer(), seeded["current"], limit=1, sleep=lambda _: None)
-        newcomer = db.scalars(select(Item).where(Item.week == seeded["current"], Item.summary_method != "llm")
-                              .order_by(Item.relevance)).first()
-        newcomer.relevance = 99  # uma varredura nova trouxe algo que passou à frente
+        enrich_week(db, FakeSummarizer(), seeded["current"], sleep=no_wait)
+        raw = RawItem("pubmed", "novo", "https://x/novo", "Novo estudo de LLM em educação médica no Brasil",
+                      "Randomized trial of a large language model for medical students in Brazil. " * 3, [],
+                      "J Test", date.today())
+        db.add(build_item(raw))  # uma varredura nova trouxe mais um destaque
         db.commit()
         fake = FakeSummarizer()
-        enrich_week(db, fake, seeded["current"], limit=1, sleep=lambda _: None)
-        assert fake.calls == [newcomer.id] and newcomer.summary_method == "llm"
+        enrich_week(db, fake, seeded["current"], sleep=no_wait)
+        assert len(fake.calls) == 1
+        assert db.get(Item, fake.calls[0]).source_id == "novo"
 
 
 def test_enrich_week_stops_after_repeated_failures(session_factory, seeded):
     with session_factory() as db:
         long_texts(db)
+        for n in range(3):
+            db.add(build_item(RawItem("pubmed", f"f{n}", f"https://x/f{n}", f"LLM study {n}",
+                                      "Large language model evaluation in clinical care. " * 3, [], "J Test",
+                                      date.today())))
+        db.commit()
         ids = [i.id for i in db.scalars(select(Item)).all()]
         fake = FakeSummarizer(fail_ids=ids)
-        result = enrich_week(db, fake, seeded["current"], limit=10, sleep=lambda _: None)
-        assert result["summarized"] == 0 and result["failed"] == 3
+        result = enrich_week(db, fake, seeded["current"], sleep=no_wait)
+        assert result["summarized"] == 0 and result["failed"] == 3 and len(fake.calls) == 3
 
 
 def test_rescore_keeps_ai_summary(session_factory, seeded):
