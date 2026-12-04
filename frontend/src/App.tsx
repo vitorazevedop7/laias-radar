@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import {
   api,
   type Draft,
@@ -10,6 +10,7 @@ import {
   type Me,
   UNAUTHORIZED_EVENT,
 } from "./api";
+import { ScanLine, ScanResultPanel, useScan } from "./ScanStatus";
 import { LoginScreen, UserChip, loginErrorFromUrl } from "./Auth";
 import { SourcesSection } from "./SourcesSection";
 import { VitalSigns } from "./VitalSigns";
@@ -55,7 +56,17 @@ function Nav({ health, me }: { health: Health | null | "erro"; me: Me }) {
 
 /* ------------------------------------------------------------------ */
 
-function Hero({ data, onCollect, collecting }: { data: ItemsResponse | null; onCollect: () => void; collecting: boolean }) {
+function Hero({
+  data,
+  onCollect,
+  collecting,
+  scanStatus,
+}: {
+  data: ItemsResponse | null;
+  onCollect: () => void;
+  collecting: boolean;
+  scanStatus: ReactNode;
+}) {
   const [shape, setShape] = useState<"dna" | "coração">("dna");
   const onShape = useCallback((s: "dna" | "coração") => setShape(s), []);
   const top = data?.items[0];
@@ -99,6 +110,7 @@ function Hero({ data, onCollect, collecting }: { data: ItemsResponse | null; onC
               {collecting ? "Varrendo as fontes…" : "Varrer as fontes agora"}
             </button>
           </div>
+          {scanStatus}
         </div>
         <Terminal lines={lines} status={`monitor: forma=${shape} · 68 bpm · fontes=${data?.sources_count ?? 0}`} />
       </div>
@@ -575,8 +587,6 @@ function App({ me }: { me: Me }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Item | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [collecting, setCollecting] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -604,24 +614,11 @@ function App({ me }: { me: Me }) {
   useEffect(loadDrafts, [loadDrafts]);
 
   const [scans, setScans] = useState(0);
-  const collect = async () => {
-    setCollecting(true);
-    try {
-      const s = await api.collect();
-      setToast(
-        `Varredura: ${s.found} itens lidos em ${s.sources_ok} fontes, ${s.new} novos sobre IA e saúde` +
-          (s.sources_error ? ` · ${s.sources_error} fontes falharam` : "") +
-          ".",
-      );
-      await load();
-      setScans((n) => n + 1);
-    } catch (e) {
-      setToast(`Coleta falhou: ${(e as Error).message}`);
-    } finally {
-      setCollecting(false);
-      window.setTimeout(() => setToast(null), 5000);
-    }
-  };
+  const afterScan = useCallback(async () => {
+    await load();
+    setScans((n) => n + 1);
+  }, [load]);
+  const { scan, last, run: collect, running: collecting, panelOpen, closePanel } = useScan(afterScan);
 
   const itemMap = useMemo(() => new Map((data?.items ?? []).map((i) => [i.id, i])), [data]);
   const closeDrawer = useCallback(() => setOpen(null), []);
@@ -633,7 +630,12 @@ function App({ me }: { me: Me }) {
       </a>
       <Nav health={health} me={me} />
       <main>
-        <Hero data={data} onCollect={collect} collecting={collecting} />
+        <Hero
+          data={data}
+          onCollect={collect}
+          collecting={collecting}
+          scanStatus={<ScanLine scan={scan} last={last} />}
+        />
         <Radar
           data={data}
           error={error}
@@ -661,11 +663,7 @@ function App({ me }: { me: Me }) {
         </div>
       </footer>
       {open && <ItemDrawer item={open} onClose={closeDrawer} onDraftsChanged={loadDrafts} />}
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
+      {panelOpen && <ScanResultPanel scan={scan} onClose={closePanel} />}
     </>
   );
 }
