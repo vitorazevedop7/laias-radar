@@ -12,7 +12,8 @@ Para quem: o diretor de inovação da liga, que precisa
 
 1. **Varre ~140 fontes** sem chave de API:
    revistas de saúde digital, PubMed, Europe PMC, medRxiv, arXiv, portais de notícia (inclusive brasileiros),
-   buscas no Google Notícias e 34 canais do YouTube. Botão "Varrer as fontes agora" ou `POST /api/collect`.
+   buscas no Google Notícias e 34 canais do YouTube. Botão "Varrer as fontes agora" ou `POST /api/scan`
+   (`/api/collect` também funciona; a tela usa `/scan` porque bloqueadores de anúncio barram URLs terminadas em `/collect`).
 2. **Filtra pelo assunto**: fica o que fala de IA ou de tecnologia em saúde (fontes só de IA em saúde entram inteiras);
    o resto sai. Junta a mesma história vinda de veículos diferentes e conta as menções.
 3. **Dá nota pensando no público da LAIAS** (estudantes, residentes, professores): IA + saúde, Brasil/SUS,
@@ -93,6 +94,6 @@ docs/       decisões e referências de design
 
 - **Frontend**: começamos com React + Vite + TS (SPA simples servida separada da API). Dá para trocar por Next.js se o blog público morar aqui.
 - **IA**: provedor ainda não escolhido. O ponto de extensão é `backend/app/ai/__init__.py` (`AI_PROVIDER`). A chave vai em `.env` (`ANTHROPIC_API_KEY` ou equivalente) e **nunca** vai para o GitHub.
-- **Agendamento semanal**: cron / tarefa agendada chamando `POST /api/collect`.
+- **Agendamento semanal**: cron / tarefa agendada chamando `POST /api/scan`.
 
 Design: ver [docs/design.md](docs/design.md).

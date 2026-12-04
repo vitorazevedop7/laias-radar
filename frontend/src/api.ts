@@ -161,7 +161,7 @@ export const api = {
     return request<ItemsResponse>(`/items${s ? `?${s}` : ""}`);
   },
   themes: (week?: string) => request<{ theme: string; count: number }[]>(`/themes${week ? `?week=${encodeURIComponent(week)}` : ""}`),
-  collect: (days = 7) => request<CollectSummary>("/collect", { method: "POST", body: JSON.stringify({ source: "all", days }) }),
+  collect: (days = 7) => request<CollectSummary>("/scan", { method: "POST", body: JSON.stringify({ source: "all", days }) }),
   sources: () => request<Source[]>("/sources"),
   testSource: (body: SourceProbeIn) => request<SourceProbe>("/sources/test", { method: "POST", body: JSON.stringify(body) }),
   createSource: (body: SourceProbeIn & { name: string; kind: ItemKind; weight: number }) =>

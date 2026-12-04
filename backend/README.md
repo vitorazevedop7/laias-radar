@@ -26,7 +26,7 @@ Configuração por variáveis de ambiente / `.env` (veja `../.env.example`).
 | GET | `/items?week=&theme=&q=&limit=50` | itens da semana (padrão: a mais recente), por relevância |
 | GET | `/items/{id}` | um item |
 | GET | `/themes?week=` | contagem por tema |
-| POST | `/collect` `{source, days=7, max_results=40}` | coleta síncrona do PubMed; dedupe por (fonte, PMID) |
+| POST | `/scan` (ou `/collect`) `{source, days=7, max_results=40}` | coleta síncrona do PubMed; dedupe por (fonte, PMID) |
 | GET | `/runs?limit=10` | últimas coletas |
 | POST | `/items/{id}/drafts` `{kind}` | gera rascunho (`blog`, `legenda`, `carrossel`) |
 | GET | `/drafts?item_id=&status=` | lista rascunhos |
@@ -45,5 +45,5 @@ Falhas de coleta (rede, tempo esgotado, PubMed fora do ar) não viram erro HTTP:
 
 - **IA**: ainda não decidida. Hoje o resumo é heurístico (o texto do resumo original segue em inglês e isso é sinalizado). Para plugar um LLM, criar `app/ai/llm.py` com as duas interfaces e registrar em `app/ai/__init__.py` (`get_ai`). Nenhuma chave de API é necessária agora.
 - **Migrações**: v0 usa `Base.metadata.create_all` na inicialização. Próximo passo: Alembic (mudanças de colunas não são aplicadas em tabelas já existentes).
-- **Agendamento semanal**: a coleta é manual (`POST /collect`). Falta um agendador (cron/APScheduler/tarefa do Docker) e rodar fora da requisição.
+- **Agendamento semanal**: a coleta é manual (`POST /scan`). Falta um agendador (cron/APScheduler/tarefa do Docker) e rodar fora da requisição.
 - Outros: autenticação (não há), e-mail de contato para o NCBI (não enviado de propósito), busca de palestrantes (fase futura).

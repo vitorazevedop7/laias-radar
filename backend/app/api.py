@@ -126,7 +126,10 @@ def themes(week: str | None = None, db: Session = Depends(get_db)):
     return [{"theme": t, "count": c} for t, c in rows]
 
 
-@router.post("/collect", response_model=schemas.CollectSummary)
+# "/scan" é a rota usada pela tela: bloqueadores de anúncio barram URLs terminadas em "/collect"
+# (padrão de rastreadores como o Google Analytics). "/collect" fica como apelido para scripts e cron.
+@router.post("/scan", response_model=schemas.CollectSummary)
+@router.post("/collect", response_model=schemas.CollectSummary, include_in_schema=False)
 def collect(body: schemas.CollectIn, db: Session = Depends(get_db)):
     """Varre todas as fontes ativas (ou uma só) e grava o que for sobre IA/tecnologia em saúde."""
     try:

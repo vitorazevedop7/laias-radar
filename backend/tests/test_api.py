@@ -87,7 +87,7 @@ def _sources(monkeypatch, session_factory, fail=False):
 
 def test_collect_dedupes_and_records_errors(client, monkeypatch, session_factory):
     _sources(monkeypatch, session_factory)
-    first = client.post("/api/collect", json={}).json()
+    first = client.post("/api/scan", json={}).json()
     second = client.post("/api/collect", json={}).json()
     assert (first["found"], first["new"], first["sources_ok"]) == (1, 1, 1)
     assert (second["found"], second["new"]) == (1, 0)
@@ -103,6 +103,7 @@ def test_collect_dedupes_and_records_errors(client, monkeypatch, session_factory
     src = client.get("/api/sources").json()
     assert src[0]["id"] == "pubmed" and src[0]["last_status"] == "erro"
     assert client.post("/api/collect", json={"source": "nao-existe"}).status_code == 400
+    assert client.post("/api/scan", json={"source": "nao-existe"}).status_code == 400
 
 
 def test_items_cap_per_outlet_and_kind_filter(client, session_factory):
