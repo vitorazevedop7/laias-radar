@@ -38,8 +38,11 @@
   box-sizing: border-box;
 }
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 96px;
+}
+/* Sem o Lenis (ex.: falhou ao carregar), os links internos ainda rolam suave. Com ele, quem suaviza é o Lenis. */
+html:not(.lenis) {
+  scroll-behavior: smooth;
 }
 body {
   margin: 0;
