@@ -26,9 +26,9 @@ Para quem: o diretor de inovação da liga, que precisa
 6. **Login com Google**: só entra quem estiver na lista do `.env`. Administradores também **adicionam, testam,
    ligam/desligam, mudam o peso e removem fontes pela tela** (seção "Onde o Radar procura").
 
-Resumos e notas ainda vêm do provedor *heurístico* (sem IA, determinístico) — a IA ainda não foi escolhida.
+Notas e temas vêm de regras (provedor *heurístico*, sem IA). Com `AI_PROVIDER=gemini`, o **Gemini Flash-Lite** (plano grátis) escreve em português o resumo dos itens do topo de cada semana (`AI_TOP_N`, padrão 25) logo depois da varredura, e os rascunhos de post pedidos na tela. Se a IA falhar ou a cota acabar, fica o resumo automático. Tudo o que a IA escreve é rascunho: alguém revisa antes de publicar. Detalhes em [`docs/ia.md`](docs/ia.md).
 
-Ainda não: IA real nos resumos, varredura automática semanal, envio semanal, busca de palestrantes.
+Ainda não: varredura automática semanal, envio semanal, busca de palestrantes.
 
 ## Login com Google
 
@@ -72,7 +72,8 @@ npm run dev                                 # http://localhost:5173 (proxy /api 
 Ou a API inteira em contêiner: `docker compose up -d` (db + api).
 
 Testes do backend: `cd backend && uv run pytest -q`.
-Reprocessar resumos/notas depois de mudar a heurística, os pesos das fontes ou o provedor de IA: `uv run python -m app.rescore`.
+Reprocessar notas depois de mudar a heurística ou os pesos das fontes: `uv run python -m app.rescore` (resumos escritos pela IA são mantidos).
+Gerar à mão os resumos pela IA da semana atual (ou de outra: `2026-W49`): `uv run python -m app.ai.enrich`.
 Migrações (Alembic) rodam sozinhas no startup; para criar uma nova: `uv run alembic revision --autogenerate -m "..."`.
 
 ## Estrutura
@@ -83,7 +84,7 @@ backend/    FastAPI + SQLAlchemy 2 + PostgreSQL (ver backend/README.md)
   app/auth.py       login com Google e permissões
   app/collectors/   coletores: feeds (RSS, YouTube, Google Notícias, arXiv), Europe PMC, medRxiv, PubMed
   app/migrations/   migrações do banco (Alembic)
-  app/ai/           provedores de IA (Summarizer, DraftWriter) — hoje "heuristico"
+  app/ai/           provedores de IA: "heuristico" (regras) e "gemini" (llm.py, enrich.py)
 frontend/   React + Vite + TypeScript
   src/VitalSigns.tsx   animação do hero (terminal × saúde)
 docs/       decisões e referências de design
@@ -93,7 +94,7 @@ docs/       decisões e referências de design
 ## Decisões em aberto
 
 - **Frontend**: começamos com React + Vite + TS (SPA simples servida separada da API). Dá para trocar por Next.js se o blog público morar aqui.
-- **IA**: provedor ainda não escolhido. O ponto de extensão é `backend/app/ai/__init__.py` (`AI_PROVIDER`). A chave vai em `.env` (`ANTHROPIC_API_KEY` ou equivalente) e **nunca** vai para o GitHub.
+- **IA**: MVP com IA gratuita e heurístico como reserva; pago depois, se aprovado. Decisão, cuidados e candidatos em [`docs/ia.md`](docs/ia.md). Escolha do MVP: Gemini Flash-Lite (plano grátis), já implementado. A chave vai só no `.env` (`GEMINI_API_KEY`) e **nunca** vai para o GitHub.
 - **Agendamento semanal**: cron / tarefa agendada chamando `POST /api/scan`.
 
 Design: ver [docs/design.md](docs/design.md).

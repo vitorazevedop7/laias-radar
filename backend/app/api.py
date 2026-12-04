@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app import schemas
 from app.ai import get_ai
+from app.ai.enrich import enrich_in_background
 from app.collectors.base import CollectorError
 from app.config import get_settings
 from app.db import get_db
@@ -130,15 +131,21 @@ def themes(week: str | None = None, db: Session = Depends(get_db)):
 # (padrão de rastreadores como o Google Analytics). "/collect" fica como apelido para scripts e cron.
 @router.post("/scan", response_model=schemas.CollectSummary)
 @router.post("/collect", response_model=schemas.CollectSummary, include_in_schema=False)
-def collect(body: schemas.CollectIn, db: Session = Depends(get_db)):
-    """Varre todas as fontes ativas (ou uma só) e grava o que for sobre IA/tecnologia em saúde."""
+def collect(body: schemas.CollectIn, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """Varre todas as fontes ativas (ou uma só) e grava o que for sobre IA/tecnologia em saúde.
+
+    Com a IA ligada, os resumos dos itens do topo são escritos depois, em segundo plano.
+    """
     try:
         sources = default_sources(db, body.source)
     except CollectorError as e:
         raise HTTPException(400, str(e)) from e
     except (OSError, ValueError) as e:
         raise HTTPException(500, f"Não foi possível ler a lista de fontes: {e}") from e
-    return run_scan(db, sources, body.days, body.max_results)
+    result = run_scan(db, sources, body.days, body.max_results)
+    if get_settings().ai_provider.lower() != "heuristico":
+        background.add_task(enrich_in_background)
+    return result
 
 
 def _source_out(src: Source, run: CollectionRun | None) -> dict:

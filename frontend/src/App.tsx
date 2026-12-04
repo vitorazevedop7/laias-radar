@@ -457,7 +457,7 @@ function ItemDrawer({ item, onClose, onDraftsChanged }: { item: Item; onClose: (
           </ul>
         )}
         <p className="method mono">
-          resumo: {item.summary_method === "heuristico" ? "heurístico (sem IA ainda)" : "modelo de linguagem"} ·{" "}
+          resumo: {item.summary_method === "heuristico" ? "automático (sem IA)" : "IA (Gemini) — confira antes de publicar"} ·{" "}
           <a href={item.url} target="_blank" rel="noreferrer">
             {KIND_INFO[item.kind]?.open ?? "abrir na fonte"} ↗
           </a>

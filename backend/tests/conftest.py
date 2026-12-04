@@ -17,6 +17,18 @@ from app.services import build_item
 ADMIN = User("diretor@liga.org", "Diretor", None, True)
 
 
+@pytest.fixture(autouse=True)
+def offline_ai(monkeypatch):
+    """Os testes nunca chamam a IA de verdade, mesmo com AI_PROVIDER=gemini no .env de quem roda."""
+    from app.config import get_settings
+
+    monkeypatch.setenv("AI_PROVIDER", "heuristico")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
 @pytest.fixture()
 def session_factory():
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)

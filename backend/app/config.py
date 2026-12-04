@@ -11,8 +11,11 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://laias:laias@localhost:5433/laias_radar"
     ncbi_api_key: str = ""
-    ai_provider: str = "heuristico"
-    anthropic_api_key: str = ""  # IA ainda não decidida
+    ai_provider: str = "heuristico"  # "heuristico" (sem rede) ou "gemini" (docs/ia.md)
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    ai_top_n: int = 25  # quantos itens do topo de cada semana ganham resumo pela IA
+    anthropic_api_key: str = ""  # reservado para uma futura versão paga
     cors_origins: str = "http://localhost:5173"
 
     # Login com Google (OAuth 2.0 / OpenID Connect)

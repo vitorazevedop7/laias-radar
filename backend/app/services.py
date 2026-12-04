@@ -55,8 +55,9 @@ def item_to_raw(it: Item, cfg: SourceConfig | None = None) -> RawItem:
 def apply_summary(it: Item, raw: RawItem) -> None:
     summarizer, _ = get_ai()
     r = summarizer.summarize(raw)
-    it.summary_pt, it.key_points, it.theme = r.summary_pt, r.key_points, r.theme
-    it.relevance, it.relevance_reason, it.summary_method = r.relevance, r.relevance_reason, r.method
+    it.theme, it.relevance, it.relevance_reason = r.theme, r.relevance, r.relevance_reason
+    if it.summary_method != "llm":  # resumo escrito pela IA não é trocado pelo heurístico ao recalcular a nota
+        it.summary_pt, it.key_points, it.summary_method = r.summary_pt, r.key_points, r.method
 
 
 def stamp(raw: RawItem, cfg: SourceConfig) -> RawItem:
