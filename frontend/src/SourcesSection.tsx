@@ -5,10 +5,35 @@ import { KIND_INFO, KINDS, SOURCE_TYPE_LABEL, fmtDate } from "./labels";
 /* ------------------------------------------------------------------ */
 /* Seção "Onde o Radar procura": leitura para todos, gestão para admins */
 
+// Celular e tablet (menos de 4 colunas): as listas ficam longas demais; mostra as primeiras de cada tipo e um "ver todas".
+const COMPACT_QUERY = "(max-width: 1100px)";
+const COMPACT_LIMIT = 8;
+
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setMatches(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [query]);
+  return matches;
+}
+
 export function SourcesSection({ refresh, isAdmin }: { refresh: number; isAdmin: boolean }) {
   const [sources, setSources] = useState<Source[]>([]);
   const [managing, setManaging] = useState(false);
   const [adding, setAdding] = useState(false);
+  const compact = useMediaQuery(COMPACT_QUERY);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggle = (k: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
 
   const reload = useCallback(() => {
     api.sources().then(setSources).catch(() => setSources([]));
@@ -48,13 +73,15 @@ export function SourcesSection({ refresh, isAdmin }: { refresh: number; isAdmin:
             {KINDS.map((k) => {
               const list = active.filter((s) => s.kind === k);
               if (list.length === 0) return null;
+              const cut = compact && !expanded.has(k) && list.length > COMPACT_LIMIT;
+              const shown = cut ? list.slice(0, COMPACT_LIMIT) : list;
               return (
                 <div key={k} className="source-col">
                   <h3>
                     {KIND_INFO[k].plural} <i className="mono">{list.length}</i>
                   </h3>
-                  <ul>
-                    {list.map((s) => (
+                  <ul id={`fontes-${k}`}>
+                    {shown.map((s) => (
                       <li key={s.id} title={s.last_error ?? undefined}>
                         <StatusDot source={s} />
                         {s.name}
@@ -63,6 +90,17 @@ export function SourcesSection({ refresh, isAdmin }: { refresh: number; isAdmin:
                       </li>
                     ))}
                   </ul>
+                  {compact && list.length > COMPACT_LIMIT && (
+                    <button
+                      type="button"
+                      className="source-more"
+                      aria-expanded={!cut}
+                      aria-controls={`fontes-${k}`}
+                      onClick={() => toggle(k)}
+                    >
+                      {cut ? `Ver todas as ${list.length}` : "Mostrar menos"}
+                    </button>
+                  )}
                 </div>
               );
             })}

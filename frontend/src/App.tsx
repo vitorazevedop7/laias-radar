@@ -26,11 +26,38 @@ function weekLabel(w: string) {
 
 /* ------------------------------------------------------------------ */
 
+const SECTIONS = [
+  { href: "#radar", label: "Radar" },
+  { href: "#rascunhos", label: "Rascunhos" },
+  { href: "#fontes", label: "Fontes" },
+  { href: "#proximos", label: "Próximos passos" },
+];
+
 function Nav({ health, me }: { health: Health | null | "erro"; me: Me }) {
   const ok = health && health !== "erro";
+  const status = ok ? `API · ${health.items} itens · IA: ${health.ai_provider}` : health === "erro" ? "API offline" : "conectando…";
+  // No celular e no tablet os links das seções ficam atrás do botão "Menu".
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onClick = (e: MouseEvent) => !(e.target as Element).closest(".nav") && setOpen(false);
+    const wide = window.matchMedia("(min-width: 901px)");
+    const onWide = () => wide.matches && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    wide.addEventListener("change", onWide);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+      wide.removeEventListener("change", onWide);
+    };
+  }, [open]);
+
   return (
-    <header className="nav">
-      <a className="brand" href="#topo" aria-label="LAIAS Radar, início">
+    <header className={`nav ${open ? "open" : ""}`}>
+      <a className="brand" href="#topo" aria-label="LAIAS Radar, início" onClick={close}>
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="1.6" opacity=".35" />
           <circle cx="16" cy="16" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity=".6" />
@@ -40,16 +67,28 @@ function Nav({ health, me }: { health: Health | null | "erro"; me: Me }) {
           LAIAS <b>Radar</b>
         </span>
       </a>
-      <nav aria-label="Seções">
-        <a href="#radar">Radar</a>
-        <a href="#rascunhos">Rascunhos</a>
-        <a href="#fontes">Fontes</a>
-        <a href="#proximos">Próximos passos</a>
+      <nav id="nav-sections" aria-label="Seções">
+        {SECTIONS.map((s) => (
+          <a key={s.href} href={s.href} onClick={close}>
+            {s.label}
+          </a>
+        ))}
+        <span className="nav-status mono">{status}</span>
       </nav>
-      <span className={`api-dot ${ok ? "on" : health === "erro" ? "off" : ""}`} title="Status da API">
-        {ok ? `API · ${health.items} itens · IA: ${health.ai_provider}` : health === "erro" ? "API offline" : "conectando…"}
+      <span className={`api-dot ${ok ? "on" : health === "erro" ? "off" : ""}`} title={status}>
+        <span className="api-text">{status}</span>
       </span>
       {me.user && <UserChip user={me.user} localMode={me.auth_disabled} />}
+      <button
+        type="button"
+        className="nav-toggle"
+        aria-expanded={open}
+        aria-controls="nav-sections"
+        aria-label={open ? "Fechar menu" : "Abrir menu"}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span aria-hidden="true" />
+      </button>
     </header>
   );
 }
