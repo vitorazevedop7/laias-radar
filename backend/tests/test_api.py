@@ -136,6 +136,7 @@ def test_kind_quotas_keep_the_mix(client, session_factory):
         s.commit()
     items = client.get("/api/items", params={"limit": 10}).json()["items"]
     kinds = [i["kind"] for i in items]
-    assert kinds.count("video") == 2 and kinds.count("artigo") == 8  # cota de vídeo (20%) e o resto completa
+    # Cota de vídeo (20%) e o resto completa com artigos; o 3º vídeo empata com o último destaque e entra junto.
+    assert kinds.count("artigo") == 8 and kinds.count("video") == 3 and len(items) == 11
     rel = [i["relevance"] for i in items]
     assert rel == sorted(rel, reverse=True)

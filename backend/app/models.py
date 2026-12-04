@@ -43,6 +43,15 @@ class Item(Base):
     collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     week: Mapped[str] = mapped_column(String(10), index=True)
     summary_method: Mapped[str] = mapped_column(String(16), default="heuristico")
+    # Avaliação da IA (só nos itens do topo da semana; vazia = ainda não avaliado). Veja app/ai/review.py.
+    ai_relevant: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # False = fora do tema
+    ai_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ai_reason: Mapped[str] = mapped_column(String(255), default="")
+
+    @property
+    def score(self) -> int:
+        """Nota final: a da IA quando ela avaliou o item; senão, a das regras."""
+        return self.ai_score if self.ai_score is not None else self.relevance
 
     drafts: Mapped[list["Draft"]] = relationship(back_populates="item", cascade="all, delete-orphan")
 

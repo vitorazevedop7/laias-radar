@@ -15,8 +15,9 @@ Registro de 04/12/2026. Atualize este arquivo quando a escolha mudar.
 
 | Tarefa | Quem faz | Volume |
 |---|---|---|
-| Filtrar pelo assunto e dar a nota de relevância | Regras (heurístico) — grátis, sempre igual e explicável | todos os itens (centenas/semana) |
-| Resumo em português e pontos principais | **IA**, só para os itens do topo da nota | ~20–30 itens/semana |
+| Filtrar pelo assunto e dar a nota inicial | Regras (heurístico) — grátis, sempre igual e explicável | todos os itens (milhares/semana) |
+| Reavaliar o topo: vetar o que está fora do tema e dar a nota final | **IA**, nos 100 melhores das regras + destaques | ~10–15 pedidos/semana (lotes de 10) |
+| Resumo em português e pontos principais | **IA**, nos destaques da semana | ~30–40 itens/semana |
 | Rascunhos de post (blog, legenda, carrossel) | **IA**, quando alguém pede na tela | poucos/semana |
 
 Os demais itens continuam com o resumo heurístico. Se a IA falhar, o item do topo também fica com ele.
@@ -83,10 +84,19 @@ para a versão paga.
 ## Implementação (04/12/2026)
 
 - `AI_PROVIDER=gemini` + `GEMINI_API_KEY` no `.env`. Modelo em `GEMINI_MODEL`.
-- Depois de cada varredura, `app/ai/enrich.py` roda em segundo plano e resume **os 30 destaques da semana — a mesma
-  lista que a tela mostra** (`app/highlights.py`: maior nota, no máximo 4 por veículo, cotas por tipo). Pula os que
-  já têm resumo da IA e os sem texto (< 80 caracteres); **um item por pedido**, com pausa de 4,5 s.
-  Para depois de 3 falhas seguidas e tenta de novo na próxima varredura. À mão: `uv run python -m app.ai.enrich`.
+- Depois de cada varredura, roda em segundo plano a etapa de IA da semana (`app/ai/enrich.py`), em duas partes:
+  1. **Reavaliação** (`app/ai/review.py`, decidido em 04/12/2026 após teste): a IA lê os 100 itens de maior nota das
+     regras, em lotes de 10, e devolve para cada um se é IA em saúde (**veto**: o que ela marca como fora do tema sai
+     dos destaques, mas continua na busca), uma **nota de 0 a 100** e o motivo. Nos itens avaliados, a nota da IA
+     vira a nota final; nos demais vale a das regras. Itens que entram nos destaques sem estar entre os 100 (por
+     cota de tipo, ex.: vídeos) também são avaliados. Cada resposta é conferida pelo id e pelo começo do título.
+  2. **Resumos** dos destaques da semana — a mesma lista que a tela mostra (`app/highlights.py`: maior nota final,
+     no máximo 4 por veículo, cotas por tipo). Pula os que já têm resumo da IA e os sem texto (< 80 caracteres);
+     **um item por pedido**, com pausa de 4,5 s.
+  Cada parte para depois de 3 falhas e continua na próxima varredura. À mão: `uv run python -m app.ai.enrich`.
+- **Empates são aceitos** (decisão do usuário): a IA dá notas agrupadas (90, 85, 80…). Itens empatados com o último
+  destaque entram todos (até 10 a mais), e a pessoa que revisa escolhe entre eles. Por isso a lista pode passar de 30.
+- Na tela, o item mostra a nota final, "Nota da IA: N — motivo" e a nota das regras com o motivo delas.
 - Rascunhos (blog, legenda, carrossel) são pedidos à IA na hora; se ela falhar em ~1 min, sai o rascunho automático.
 - Pedidos com erro 429/5xx ou falha de rede são repetidos com espera; os demais erros não.
 - Recalcular notas (`app.rescore`) não apaga resumos escritos pela IA.

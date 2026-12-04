@@ -27,6 +27,10 @@ export interface Item {
   collected_at: string;
   week: string;
   summary_method: "heuristico" | "llm";
+  ai_relevant: boolean | null; // false = a IA marcou como fora do tema
+  ai_score: number | null; // nota da IA (só nos itens do topo que ela reavaliou)
+  ai_reason: string;
+  score: number; // nota final dos destaques: a da IA quando avaliou; senão, a das regras
 }
 
 export interface ItemsResponse {

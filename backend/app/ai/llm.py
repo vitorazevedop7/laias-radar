@@ -215,3 +215,53 @@ def _hashtags(value) -> list[str]:
     tags = [t.replace(" ", "") for t in tags]
     seen = {t.lower() for t in tags}
     return [*tags, *[b for b in BASE_HASHTAGS if b.lower() not in seen]]
+
+
+SYSTEM_REVIEW = f"""Você faz a curadoria semanal da LAIAS, Liga Acadêmica de IA Aplicada à Saúde (Faculdade de Ciências
+Médicas de MG, Brasil). Público: estudantes de medicina, residentes e professores.
+Para cada item, julgue só pelo título e pelo texto:
+- "relevante": false SOMENTE se o item não trata de inteligência artificial (ou dados/algoritmos) aplicada à saúde
+  ou à formação médica — por exemplo: tecnologia geral, saúde sem IA, política, crime, propaganda, boletim
+  genérico de notícias. Se é IA em saúde, mas de pouco interesse, é true com nota baixa.
+- "nota": 0 a 100, quanto interessa à liga. Valorize: impacto clínico real, evidência forte (ensaio, revisão
+  sistemática, validação externa), Brasil/SUS (só se o item for de fato sobre o Brasil), formação médica,
+  IA generativa na prática clínica, ética e regulação. Penalize: item vago, sem conteúdo, repetitivo.
+- "motivo": uma frase curta em português do Brasil.
+{_DATA_RULE.replace("<item> e </item>", "<itens> e </itens>")}
+Responda só com JSON: {{"itens": [{{"id": <id>, "inicio_titulo": "<3 primeiras palavras do título>",
+"relevante": true, "nota": 0, "motivo": "..."}}]}}"""
+
+
+class LLMReviewer:
+    """Reavalia um lote de itens: fora do tema (veto), nota de 0 a 100 e motivo.
+
+    Confere o id e o começo do título de cada resposta; o que não confere é descartado e
+    fica para a próxima rodada (evita gravar a avaliação de um item em outro).
+    """
+
+    def __init__(self, client: LLMClient) -> None:
+        self._client = client
+
+    def review(self, items: list) -> dict[int, tuple[bool, int, str]]:
+        data = [{"id": it.id, "tipo": it.kind, "fonte": it.source_name, "titulo": it.title,
+                 "texto": (it.abstract or "")[:1200]} for it in items]
+        out = self._client.json(SYSTEM_REVIEW, "<itens>\n" + json.dumps(data, ensure_ascii=False) + "\n</itens>")
+        by_id = {it.id: it for it in items}
+        result: dict[int, tuple[bool, int, str]] = {}
+        for entry in out.get("itens") or []:
+            if not isinstance(entry, dict):
+                continue
+            try:
+                iid = int(entry.get("id"))
+                score = max(0, min(100, int(entry.get("nota"))))
+            except (TypeError, ValueError):
+                continue
+            it = by_id.get(iid)
+            start = str(entry.get("inicio_titulo") or "").lower().split()
+            if it is None or (start and start[0][:4] not in it.title.lower()):
+                continue
+            relevant = entry.get("relevante")
+            if not isinstance(relevant, bool):
+                continue
+            result[iid] = (relevant, score, str(entry.get("motivo") or "").strip()[:255])
+        return result

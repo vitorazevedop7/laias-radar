@@ -120,7 +120,7 @@ function Hero({
       "$ laias radar filtrar --publico laias --sem-duplicatas",
       total ? `  ↳ ${shown} destaques para a liga` : "  ↳ medicina · ia · tecnologia em saúde",
       "$ laias radar ordenar --por interesse",
-      top ? `  ↳ topo: ${top.relevance}/100 · ${KIND_INFO[top.kind]?.label.toLowerCase() ?? top.kind} · ${top.source_name}` : "  ↳ pronto para ordenar",
+      top ? `  ↳ topo: ${top.score}/100 · ${KIND_INFO[top.kind]?.label.toLowerCase() ?? top.kind} · ${top.source_name}` : "  ↳ pronto para ordenar",
     ],
     [total, shown, data, top],
   );
@@ -307,8 +307,8 @@ function Radar({
                     </span>
                   </span>
                   <span className="row-score">
-                    <b className="mono">{it.relevance}</b>
-                    <Meter value={it.relevance} />
+                    <b className="mono">{it.score}</b>
+                    <Meter value={it.score} />
                   </span>
                 </button>
               </li>
@@ -437,12 +437,24 @@ function ItemDrawer({ item, onClose, onDraftsChanged }: { item: Item; onClose: (
 
         <div className="score-card">
           <div>
-            <b className="mono">{item.relevance}</b>
+            <b className="mono">{item.score}</b>
             <span>/100</span>
           </div>
           <div>
-            <Meter value={item.relevance} />
-            <p>{item.relevance_reason}</p>
+            <Meter value={item.score} />
+            {item.ai_score !== null ? (
+              <>
+                <p>
+                  {item.ai_relevant === false ? "A IA marcou como fora do tema" : `Nota da IA: ${item.ai_score}`}
+                  {item.ai_reason && ` — ${item.ai_reason}`}
+                </p>
+                <p className="mono">
+                  Regras: {item.relevance}/100 · {item.relevance_reason}
+                </p>
+              </>
+            ) : (
+              <p>{item.relevance_reason}</p>
+            )}
           </div>
           <span className="tag">{item.theme}</span>
         </div>

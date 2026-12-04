@@ -31,6 +31,10 @@ class ItemOut(BaseModel):
     collected_at: datetime
     week: str
     summary_method: Literal["heuristico", "llm"]
+    ai_relevant: bool | None = None
+    ai_score: int | None = None
+    ai_reason: str = ""
+    score: int  # nota final usada nos destaques (IA quando avaliou; senão, regras)
 
 
 class ItemsResponse(BaseModel):

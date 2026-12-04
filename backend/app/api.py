@@ -8,7 +8,7 @@ from app.ai.enrich import enrich_in_background
 from app.collectors.base import CollectorError
 from app.config import get_settings
 from app.db import get_db
-from app.highlights import HIGHLIGHTS_LIMIT, KIND_SHARE, PER_SOURCE, pick_highlights
+from app.highlights import HIGHLIGHTS_LIMIT, KIND_SHARE, PER_SOURCE, pick_highlights, rank
 from app.models import CollectionRun, Draft, Item, iso_week, utcnow
 from app.auth import User, require_admin, require_user
 from app.models import Source
@@ -73,8 +73,11 @@ def list_items(
         like = f"%{q}%"
         stmt = stmt.where(or_(Item.title.ilike(like), Item.summary_pt.ilike(like), Item.abstract.ilike(like),
                               Item.source_name.ilike(like)))
-    rows = db.scalars(stmt.order_by(Item.relevance.desc(), Item.id)).all()
-    picked = pick_highlights(rows, limit, None if q else per_source, None if (q or kind) else KIND_SHARE)
+    rows = db.scalars(stmt).all()
+    if q:  # busca: tudo o que bate, inclusive o que a IA marcou como fora do tema
+        picked = rank(rows)[:limit]
+    else:
+        picked = pick_highlights(rows, limit, per_source, None if kind else KIND_SHARE)
     return {"week": week, "weeks": weeks, "items": picked, "total_collected": total,
             "sources_count": sources_count}
 

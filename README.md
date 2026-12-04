@@ -26,7 +26,7 @@ Para quem: o diretor de inovação da liga, que precisa
 6. **Login com Google**: só entra quem estiver na lista do `.env`. Administradores também **adicionam, testam,
    ligam/desligam, mudam o peso e removem fontes pela tela** (seção "Onde o Radar procura").
 
-Notas e temas vêm de regras (provedor *heurístico*, sem IA). Com `AI_PROVIDER=gemini`, o **Gemini Flash-Lite** (plano grátis) escreve em português o resumo dos 30 destaques da semana (a mesma lista da tela) logo depois da varredura, e os rascunhos de post pedidos na tela. Se a IA falhar ou a cota acabar, fica o resumo automático. Tudo o que a IA escreve é rascunho: alguém revisa antes de publicar. Detalhes em [`docs/ia.md`](docs/ia.md).
+Temas e a nota inicial vêm de regras (provedor *heurístico*, sem IA). Com `AI_PROVIDER=gemini`, logo depois da varredura o **Gemini Flash-Lite** (plano grátis) reavalia os 100 itens de maior nota (tira o que está fora do tema e dá a nota final), escreve em português o resumo dos destaques da semana (30, mais os empatados com o último) e os rascunhos de post pedidos na tela. Se a IA falhar ou a cota acabar, fica o resumo automático. Tudo o que a IA escreve é rascunho: alguém revisa antes de publicar. Detalhes em [`docs/ia.md`](docs/ia.md).
 
 Ainda não: varredura automática semanal, envio semanal, busca de palestrantes.
 
@@ -73,7 +73,7 @@ Ou a API inteira em contêiner: `docker compose up -d` (db + api).
 
 Testes do backend: `cd backend && uv run pytest -q`.
 Reprocessar notas depois de mudar a heurística ou os pesos das fontes: `uv run python -m app.rescore` (resumos escritos pela IA são mantidos).
-Gerar à mão os resumos pela IA da semana atual (ou de outra: `2026-W49`): `uv run python -m app.ai.enrich`.
+Rodar à mão a etapa de IA (reavaliação + resumos) da semana atual (ou de outra: `2026-W49`): `uv run python -m app.ai.enrich`.
 Migrações (Alembic) rodam sozinhas no startup; para criar uma nova: `uv run alembic revision --autogenerate -m "..."`.
 
 ## Estrutura

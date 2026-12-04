@@ -36,6 +36,15 @@ def get_llm_summarizer():
     return LLMSummarizer(_client())
 
 
+def get_llm_reviewer():
+    """Revisor da IA para os itens do topo (veto + nota), ou None quando o provedor é o heurístico."""
+    if _provider() == "heuristico":
+        return None
+    from app.ai.llm import LLMReviewer
+
+    return LLMReviewer(_client())
+
+
 def _client(interactive: bool = False):
     """interactive=True: alguém está esperando na tela, então tenta menos e desiste antes (~1 min)."""
     from app.ai.llm import GEMINI_BASE_URL, LLMClient
@@ -49,4 +58,4 @@ def _client(interactive: bool = False):
 
 
 __all__ = ["DraftContent", "DraftWriter", "RawItem", "Summarizer", "SummaryResult", "get_ai",
-           "get_llm_summarizer"]
+           "get_llm_reviewer", "get_llm_summarizer"]
