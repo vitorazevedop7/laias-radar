@@ -150,6 +150,19 @@ def test_enrich_week_summarizes_only_top_items_with_text(session_factory, seeded
         assert empty.id not in more.calls and len(more.calls) == 1
 
 
+def test_enrich_week_follows_new_items_that_reach_the_top(session_factory, seeded):
+    with session_factory() as db:
+        long_texts(db)
+        enrich_week(db, FakeSummarizer(), seeded["current"], limit=1, sleep=lambda _: None)
+        newcomer = db.scalars(select(Item).where(Item.week == seeded["current"], Item.summary_method != "llm")
+                              .order_by(Item.relevance)).first()
+        newcomer.relevance = 99  # uma varredura nova trouxe algo que passou à frente
+        db.commit()
+        fake = FakeSummarizer()
+        enrich_week(db, fake, seeded["current"], limit=1, sleep=lambda _: None)
+        assert fake.calls == [newcomer.id] and newcomer.summary_method == "llm"
+
+
 def test_enrich_week_stops_after_repeated_failures(session_factory, seeded):
     with session_factory() as db:
         long_texts(db)

@@ -23,16 +23,19 @@ PAUSE = 4.5  # segundos entre pedidos, para ficar abaixo de ~15 pedidos/minuto d
 
 def enrich_week(db: Session, summarizer, week: str, limit: int,
                 sleep: Callable[[float], None] = time.sleep) -> dict:
-    """Garante que até `limit` itens da semana, os de maior nota, tenham resumo da IA."""
-    done = db.scalar(select(func.count()).select_from(Item)
-                     .where(Item.week == week, Item.summary_method == "llm")) or 0
-    remaining = max(0, limit - done)
-    candidates = db.scalars(
+    """Garante que os `limit` itens de maior nota da semana (com texto) tenham resumo da IA.
+
+    Uma varredura nova pode trazer itens que passam à frente: eles ganham resumo, e os que já
+    tinham ficam como estão. Cada rodada faz no máximo `limit` pedidos.
+    """
+    top = db.scalars(
         select(Item)
-        .where(Item.week == week, Item.summary_method != "llm", func.length(Item.abstract) >= MIN_TEXT)
+        .where(Item.week == week, func.length(Item.abstract) >= MIN_TEXT)
         .order_by(Item.relevance.desc(), Item.id)
-        .limit(remaining)
+        .limit(limit)
     ).all()
+    candidates = [it for it in top if it.summary_method != "llm"]
+    done = len(top) - len(candidates)
     ok = failed = 0
     for n, it in enumerate(candidates):
         if n:
