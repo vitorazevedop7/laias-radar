@@ -34,6 +34,15 @@ def _draft_or_404(db: Session, draft_id: int) -> Draft:
     return draft
 
 
+@public.get("/ping")
+def ping():
+    """Resposta mínima, sem banco: health check do Render e o agendador que mantém o site acordado.
+
+    Não acorda o Neon, que pode dormir enquanto ninguém usa o Radar (a cota grátis conta o tempo acordado).
+    """
+    return {"status": "ok"}
+
+
 @public.get("/health", response_model=schemas.HealthOut)
 def health(db: Session = Depends(get_db)):
     try:

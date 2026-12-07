@@ -7,7 +7,7 @@ services:
     plan: free
     region: virginia  # perto do Neon em us-east-1 e dos executores do GitHub
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /api/health
+    healthCheckPath: /api/ping  # sem banco: o Neon dorme quando ninguém usa
     autoDeploy: true  # cada push na master publica a versão nova
     envVars:
       - key: SESSION_SECRET

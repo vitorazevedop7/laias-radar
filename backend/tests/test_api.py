@@ -4,6 +4,12 @@ from app.ai.base import RawItem
 from app.collectors.base import CollectorError
 
 
+def test_ping_answers_without_login_or_database(client):
+    r = client.get("/api/ping")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+
 def test_health(client):
     r = client.get("/api/health")
     assert r.status_code == 200
