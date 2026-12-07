@@ -1,0 +1,15 @@
+# Nada de segredo nem arquivo local na imagem
+.env
+.env.*
+.git
+.claude
+.taste-skill
+reports
+research_notes
+backups
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+backend/tests

@@ -71,6 +71,9 @@ npm run dev                                 # http://localhost:5173 (proxy /api 
 
 Ou a API inteira em contêiner: `docker compose up -d` (db + api).
 
+**No servidor** (telas + API + HTTPS num `docker compose` só): passo a passo da VM grátis da Oracle em
+[`docs/deploy.md`](docs/deploy.md).
+
 Testes do backend: `cd backend && uv run pytest -q`.
 Reprocessar notas depois de mudar a heurística ou os pesos das fontes: `uv run python -m app.rescore` (resumos escritos pela IA são mantidos).
 Rodar à mão a etapa de IA (reavaliação + resumos) da semana atual (ou de outra: `2026-W49`): `uv run python -m app.ai.enrich`.
@@ -87,6 +90,7 @@ backend/    FastAPI + SQLAlchemy 2 + PostgreSQL (ver backend/README.md)
   app/ai/           provedores de IA: "heuristico" (regras) e "gemini" (llm.py, enrich.py)
 frontend/   React + Vite + TypeScript
   src/VitalSigns.tsx   animação do hero (terminal × saúde)
+Dockerfile, compose.prod.yml, deploy/   imagem e configuração do servidor (docs/deploy.md)
 docs/       decisões e referências de design
 .claude/skills/     skills do projeto (seleção do ECC)
 ```

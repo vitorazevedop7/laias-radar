@@ -17,3 +17,4 @@ dist/
 .taste-skill/
 .claude/settings.local.json
 *.log
+backups/

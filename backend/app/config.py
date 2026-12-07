@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     anthropic_api_key: str = ""  # reservado para uma futura versão paga
     cors_origins: str = "http://localhost:5173"
+    static_dir: str = ""  # pasta do build do frontend; no servidor a API também serve as telas (app/web.py)
 
     # Login com Google (OAuth 2.0 / OpenID Connect)
     public_url: str = "http://localhost:5173"  # onde o usuário abre o Radar; o retorno do Google volta para cá
@@ -26,6 +27,11 @@ class Settings(BaseSettings):
     auth_allowed_emails: str = ""  # podem usar o Radar
     auth_allowed_domains: str = ""  # ex.: faculdade.edu.br (qualquer e-mail do domínio)
     auth_disabled: bool = False  # só para desenvolvimento local, sem Google configurado
+
+    @property
+    def is_production(self) -> bool:
+        """Servidor na internet: o Radar é aberto por https."""
+        return self.public_url.startswith("https://")
 
     @property
     def cors_list(self) -> list[str]:

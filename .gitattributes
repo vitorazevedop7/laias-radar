@@ -1,0 +1,4 @@
+# Scripts e configs que rodam no servidor Linux: sempre com fim de linha LF
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf
+Dockerfile text eol=lf
