@@ -10,6 +10,7 @@ import {
   type Me,
   UNAUTHORIZED_EVENT,
 } from "./api";
+import { AiLine, useAiStatus } from "./AiStatus";
 import { ScanLine, ScanResultPanel, useScan } from "./ScanStatus";
 import { LoginScreen, UserChip, loginErrorFromUrl } from "./Auth";
 import { SourcesSection } from "./SourcesSection";
@@ -182,6 +183,7 @@ function Radar({
   onOpen,
   onCollect,
   collecting,
+  aiLine,
 }: {
   data: ItemsResponse | null;
   error: string | null;
@@ -197,6 +199,7 @@ function Radar({
   onOpen: (it: Item) => void;
   onCollect: () => void;
   collecting: boolean;
+  aiLine: ReactNode;
 }) {
   const [themes, setThemes] = useState<{ theme: string; count: number }[]>([]);
   useEffect(() => {
@@ -217,6 +220,7 @@ function Radar({
                 <b>{data.total_collected}</b> itens sobre IA e saúde, de <b>{data.sources_count}</b> fontes → <b>{items.length}</b> em destaque
               </p>
             )}
+            {aiLine}
           </div>
           <div className="radar-tools">
             {data && data.weeks.length > 1 && (
@@ -670,6 +674,8 @@ function App({ me }: { me: Me }) {
     setScans((n) => n + 1);
   }, [load]);
   const { scan, last, run: collect, running: collecting, panelOpen, closePanel } = useScan(afterScan);
+  const ai = useAiStatus(scans, load);
+  const aiLine = <AiLine status={ai.status} justFinished={ai.justFinished} />;
 
   const itemMap = useMemo(() => new Map((data?.items ?? []).map((i) => [i.id, i])), [data]);
   const closeDrawer = useCallback(() => setOpen(null), []);
@@ -685,7 +691,12 @@ function App({ me }: { me: Me }) {
           data={data}
           onCollect={collect}
           collecting={collecting}
-          scanStatus={<ScanLine scan={scan} last={last} />}
+          scanStatus={
+            <>
+              <ScanLine scan={scan} last={last} />
+              {aiLine}
+            </>
+          }
         />
         <Radar
           data={data}
@@ -702,6 +713,7 @@ function App({ me }: { me: Me }) {
           onOpen={setOpen}
           onCollect={collect}
           collecting={collecting}
+          aiLine={aiLine}
         />
         <DraftsBoard drafts={drafts} items={itemMap} onOpen={setOpen} />
         <SourcesSection refresh={scans} isAdmin={!!me.user?.is_admin} />

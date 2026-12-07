@@ -196,3 +196,32 @@ def test_rescore_keeps_ai_summary(session_factory, seeded):
         it.summary_pt, it.key_points, it.summary_method = "Resumo da IA", ["p"], "llm"
         apply_summary(it, item_to_raw(it))
         assert it.summary_pt == "Resumo da IA" and it.summary_method == "llm" and it.relevance > 0
+
+
+def test_ai_status_reports_progress_of_the_week(client, session_factory, seeded):
+    with session_factory() as db:
+        long_texts(db)
+        enrich_week(db, FakeSummarizer(), seeded["current"], sleep=no_wait)
+    s = client.get("/api/ai/status").json()
+    assert s["enabled"] is False and s["running"] is False  # testes rodam com o heurístico
+    assert s["week"] == seeded["current"] and s["highlights"] >= 1
+    assert s["eligible"] == s["summarized"] >= 1 and s["reviewed"] == 0
+
+
+def test_ai_job_runs_once_and_always_finishes(monkeypatch):
+    from app.ai import enrich
+
+    monkeypatch.setattr(enrich, "_job", {"running": False, "phase": "", "started_at": None,
+                                         "finished_at": None, "ok": None})
+    assert enrich.start_ai_job() is True
+    assert enrich.start_ai_job() is False  # segundo clique em "Varrer" não dispara outra
+    assert enrich.ai_job()["phase"] == "na fila"
+
+    def boom(*_a, **_k):
+        raise RuntimeError("falhou")
+
+    monkeypatch.setattr(enrich, "run_ai_week", boom)
+    enrich.enrich_in_background("2026-W50", claimed=True)  # erro não derruba e libera a próxima
+    job = enrich.ai_job()
+    assert job["running"] is False and job["ok"] is False and job["finished_at"] is not None
+    assert enrich.start_ai_job() is True

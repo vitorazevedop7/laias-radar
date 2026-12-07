@@ -128,6 +128,21 @@ export interface CollectionRun {
   error: string | null;
 }
 
+/** Etapa de IA da semana (rota /ai/status): para o aviso na tela enquanto ela trabalha. */
+export interface AiStatus {
+  enabled: boolean;
+  running: boolean;
+  phase: "" | "na fila" | "revisando" | "resumindo";
+  started_at: string | null;
+  finished_at: string | null;
+  last_ok: boolean | null;
+  week: string;
+  highlights: number;
+  reviewed: number;
+  eligible: number;
+  summarized: number;
+}
+
 export interface Health {
   status: string;
   db: string;
@@ -158,6 +173,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<Health>("/health"),
+  aiStatus: () => request<AiStatus>("/ai/status"),
   items: (params: { week?: string; theme?: string; q?: string; kind?: string } = {}) => {
     const qs = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => v && qs.set(k, v));

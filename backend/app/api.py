@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app import schemas
 from app.ai import get_ai
-from app.ai.enrich import enrich_in_background
+from app.ai.enrich import ai_job, enrich_in_background, start_ai_job, week_ai_progress
 from app.collectors.base import CollectorError
 from app.config import get_settings
 from app.db import get_db
@@ -113,9 +113,24 @@ def collect(body: schemas.CollectIn, background: BackgroundTasks, db: Session = 
     except (OSError, ValueError) as e:
         raise HTTPException(500, f"Não foi possível ler a lista de fontes: {e}") from e
     result = run_scan(db, sources, body.days, body.max_results)
-    if get_settings().ai_provider.lower() != "heuristico":
-        background.add_task(enrich_in_background)
+    if get_settings().ai_provider.lower() != "heuristico" and start_ai_job():
+        background.add_task(enrich_in_background, claimed=True)
     return result
+
+
+@router.get("/ai/status", response_model=schemas.AiStatusOut)
+def ai_status(db: Session = Depends(get_db)):
+    """Para o aviso da tela: a IA está trabalhando agora? Quanto dos destaques da semana já está pronto?"""
+    job = ai_job()
+    return {
+        "enabled": get_settings().ai_provider.lower() != "heuristico",
+        "running": job["running"],
+        "phase": job["phase"],
+        "started_at": job["started_at"],
+        "finished_at": job["finished_at"],
+        "last_ok": job["ok"],
+        **week_ai_progress(db, iso_week(utcnow())),
+    }
 
 
 def _source_out(src: Source, run: CollectionRun | None) -> dict:

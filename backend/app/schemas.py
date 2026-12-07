@@ -57,6 +57,20 @@ class HealthOut(BaseModel):
     items: int
 
 
+class AiStatusOut(BaseModel):
+    enabled: bool  # False com AI_PROVIDER=heuristico
+    running: bool
+    phase: str  # "na fila", "revisando", "resumindo" ou "" (parada)
+    started_at: datetime | None
+    finished_at: datetime | None
+    last_ok: bool | None  # resultado da última etapa rodada neste servidor
+    week: str
+    highlights: int
+    reviewed: int  # destaques com nota da IA
+    eligible: int  # destaques com texto suficiente para resumo da IA
+    summarized: int  # desses, quantos já têm resumo da IA
+
+
 class CollectIn(BaseModel):
     source: str = "all"  # "all" ou o id de uma fonte em sources.yaml
     days: int = Field(7, ge=1, le=30)  # mínimo; cada fonte cobre desde a última leitura (até 30 dias)

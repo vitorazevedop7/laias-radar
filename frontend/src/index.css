@@ -2107,3 +2107,41 @@ h2 {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- IA trabalhando depois da varredura ---------- */
+.ai-line {
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--p-ink);
+  max-width: 64ch;
+}
+.ai-line p {
+  margin: 0;
+}
+.ai-line.running {
+  color: var(--p-accent);
+}
+.ai-line.quiet {
+  color: var(--p-muted);
+}
+.ai-bar {
+  margin-top: 6px;
+  height: 4px;
+  max-width: 320px;
+  border-radius: 2px;
+  background: var(--p-line-strong);
+  overflow: hidden;
+}
+.ai-bar span {
+  display: block;
+  height: 100%;
+  background: var(--p-accent);
+  transition: width 600ms var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-bar span {
+    transition: none;
+  }
+}
