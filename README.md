@@ -28,7 +28,9 @@ Para quem: o diretor de inovação da liga, que precisa
 
 Temas e a nota inicial vêm de regras (provedor *heurístico*, sem IA). Com `AI_PROVIDER=gemini`, logo depois da varredura o **Gemini Flash-Lite** (plano grátis) reavalia os 100 itens de maior nota (tira o que está fora do tema e dá a nota final), escreve em português o resumo dos destaques da semana (30, mais os empatados com o último) e os rascunhos de post pedidos na tela. Se a IA falhar ou a cota acabar, fica o resumo automático. Tudo o que a IA escreve é rascunho: alguém revisa antes de publicar. Detalhes em [`docs/ia.md`](docs/ia.md).
 
-Varredura automática semanal: toda segunda pelo GitHub Actions (`.github/workflows/weekly.yml`).
+Varredura automática semanal: toda segunda pelo GitHub Actions (`.github/workflows/weekly.yml`). Cada fonte busca
+desde a última vez em que foi lida com sucesso (no mínimo 7 e no máximo 30 dias): semana sem varredura ou fonte fora do ar
+não perde itens.
 
 Ainda não: envio semanal, busca de palestrantes.
 

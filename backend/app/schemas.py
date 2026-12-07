@@ -59,7 +59,7 @@ class HealthOut(BaseModel):
 
 class CollectIn(BaseModel):
     source: str = "all"  # "all" ou o id de uma fonte em sources.yaml
-    days: int = Field(7, ge=1, le=30)
+    days: int = Field(7, ge=1, le=30)  # mínimo; cada fonte cobre desde a última leitura (até 30 dias)
     max_results: int = Field(60, ge=1, le=200)  # por fonte
 
 

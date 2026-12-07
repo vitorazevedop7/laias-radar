@@ -66,3 +66,48 @@ def test_scan_skips_known_items_and_does_not_count_index_duplicates(session_fact
         (it,) = db.scalars(select(Item)).all()
     assert first["new"] == 1 and second["new"] == 0
     assert it.source == "pubmed" and it.mentions == 1  # mesmo artigo em dois índices não é repercussão
+
+
+class Recorder(Fake):
+    """Guarda quantos dias a varredura pediu à fonte."""
+
+    def collect(self, days, max_results):
+        self.days = days
+        return super().collect(days, max_results)
+
+
+def _past_run(db, source, days_ago, status="ok"):
+    from datetime import timedelta
+
+    from app.models import utcnow
+
+    db.add(CollectionRun(source=source, started_at=utcnow() - timedelta(days=days_ago), status=status))
+    db.commit()
+
+
+def test_window_covers_since_last_successful_read(session_factory):
+    from datetime import timedelta
+
+    from app.services import MAX_WINDOW_DAYS
+
+    ids = ["semanal", "parada", "sumida", "nova", "falhou"]
+    collectors = {i: Recorder() for i in ids}
+    with session_factory() as db:
+        _past_run(db, "semanal", 3)  # lida há 3 dias: o mínimo (7) já cobre
+        _past_run(db, "parada", 20)  # três semanas sem varredura: cobre o buraco
+        _past_run(db, "sumida", 90)  # parada há meses: para no teto
+        _past_run(db, "falhou", 15)
+        _past_run(db, "falhou", 1, status="erro")  # leitura com erro não conta
+        run_scan(db, [src(i) for i in ids], days=7, collectors=collectors, workers=1)
+    got = {i: collectors[i].days for i in ids}
+    assert got == {"semanal": 7, "parada": 22, "sumida": MAX_WINDOW_DAYS, "nova": 7, "falhou": 17}
+
+    # e o filtro de data acompanha a janela da fonte: item de 15 dias entra na "parada"
+    old = news("p1", "Hospital usa inteligência artificial em triagem", "Parada",
+               published_at=TODAY - timedelta(days=15))
+    with session_factory() as db:
+        out = run_scan(db, [src("parada2")], collectors={"parada2": Fake([old])}, workers=1)
+        assert out["new"] == 0  # fonte nova: janela de 7 dias, item de 15 fica de fora
+        _past_run(db, "parada3", 20)
+        out = run_scan(db, [src("parada3")], collectors={"parada3": Fake([old])}, workers=1)
+        assert out["new"] == 1

@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.ai import get_ai
@@ -15,6 +15,7 @@ from app.sources import SourceConfig, db_sources
 from app.topics import dedupe_key, is_relevant_topic, lead
 
 DEDUPE_WINDOW = timedelta(days=21)
+MAX_WINDOW_DAYS = 30  # teto da janela de busca: uma fonte parada há meses não puxa um arquivo inteiro
 NEWSY = ("noticia", "video")
 
 
@@ -87,6 +88,28 @@ def _fetch(cfg: SourceConfig, collector: Collector, days: int, max_results: int)
         return Fetched(cfg, started, datetime.now(UTC), error=f"{cfg.name}: erro inesperado ao ler a fonte.")
 
 
+def window_days(db: Session, source_ids: list[str], minimum: int, now: datetime) -> dict[str, int]:
+    """Quantos dias para trás buscar em cada fonte: desde a última leitura com sucesso dela.
+
+    Assim uma semana sem varredura (ou uma fonte que ficou fora do ar) não perde nada: a próxima busca
+    cobre o buraco. Nunca menos que `minimum` (artigos podem ser indexados com dias de atraso) nem mais
+    que MAX_WINDOW_DAYS. Fonte nova, sem leitura anterior, usa `minimum`.
+    """
+    last = dict(db.execute(
+        select(CollectionRun.source, func.max(CollectionRun.started_at))
+        .where(CollectionRun.source.in_(source_ids), CollectionRun.status == "ok")
+        .group_by(CollectionRun.source)).all())
+    out = {}
+    for sid in source_ids:
+        days = minimum
+        if (when := last.get(sid)) is not None:
+            if when.tzinfo is None:  # SQLite (testes) devolve sem fuso
+                when = when.replace(tzinfo=UTC)
+            days = max(minimum, (now - when).days + 2)  # +2: margem de fuso e de atraso na publicação
+        out[sid] = min(days, MAX_WINDOW_DAYS)
+    return out
+
+
 def run_scan(
     db: Session,
     sources: list[SourceConfig],
@@ -96,15 +119,19 @@ def run_scan(
     workers: int = 8,
     today: date | None = None,
 ) -> dict:
-    """Varre as fontes em paralelo e grava só o que é sobre IA/tecnologia em saúde, sem duplicatas."""
+    """Varre as fontes em paralelo e grava só o que é sobre IA/tecnologia em saúde, sem duplicatas.
+
+    `days` é a janela mínima; cada fonte busca desde a sua última leitura com sucesso (window_days).
+    """
     collectors = collectors or {}
+    now = utcnow()
+    windows = window_days(db, [c.id for c in sources], days, now)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(_fetch, c, collectors.get(c.id) or build_collector(c), days, max_per_source)
-                   for c in sources]
+        futures = [pool.submit(_fetch, c, collectors.get(c.id) or build_collector(c), windows[c.id],
+                               max_per_source) for c in sources]
         fetched = [f.result() for f in futures]
 
-    now = utcnow()
-    oldest = (today or date.today()) - timedelta(days=days)
+    today = today or date.today()
     recent = db.scalars(select(Item).where(Item.collected_at >= now - DEDUPE_WINDOW, Item.dedupe_key != "")).all()
     by_key: dict[str, Item] = {it.dedupe_key: it for it in recent}
     cfg_by_id = {c.id: c for c in sources}
@@ -124,7 +151,7 @@ def run_scan(
             raw = stamp(raw, f.cfg)
             if raw.source_id in existing:
                 continue
-            if raw.published_at and raw.published_at < oldest:
+            if raw.published_at and raw.published_at < today - timedelta(days=windows[f.cfg.id]):
                 continue
             if not is_relevant_topic(lead(raw.title, raw.abstract), f.cfg.ai_health):
                 continue
