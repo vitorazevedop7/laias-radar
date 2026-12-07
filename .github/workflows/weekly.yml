@@ -5,6 +5,9 @@ name: Radar semanal
 on:
   schedule:
     - cron: "0 11 * * 1"  # segunda, 8h em Brasília (11h UTC); o GitHub pode atrasar alguns minutos
+    # Repescagem, segunda 14h: o Gemini grátis às vezes fica sobrecarregado (HTTP 503) por alguns minutos.
+    # A IA pula o que já fez de manhã e só completa o que falhou; sem pendências, termina em 1–2 min.
+    - cron: "0 17 * * 1"
   workflow_dispatch:
 
 concurrency:

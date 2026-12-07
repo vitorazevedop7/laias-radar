@@ -16,7 +16,7 @@ no Brasil o cadastro só aceitou CNPJ. Se um dia a liga pagar um servidor, a se�
 | Peça | Arquivo | O que faz |
 |---|---|---|
 | Neon | — | Banco PostgreSQL. O Radar usa ~15 MB; o plano grátis tem 0,5–1 GB |
-| GitHub Actions | `.github/workflows/weekly.yml` + `backend/app/weekly.py` | Toda segunda varre as ~140 fontes e roda a IA (reavaliação + resumos), direto no Neon |
+| GitHub Actions | `.github/workflows/weekly.yml` + `backend/app/weekly.py` | Toda segunda às 8h varre as ~140 fontes e roda a IA (reavaliação + resumos), direto no Neon; às 14h, uma repescagem completa o que o Gemini não conseguiu (ele às vezes fica sobrecarregado) |
 | Render | `render.yaml` + `Dockerfile` | Serve as telas e a API, com HTTPS e endereço `…onrender.com`. Cada push na `master` publica sozinho |
 
 **O preço do grátis:** o Render "dorme" depois de 15 min sem acesso. Quem abrir o Radar depois disso espera
