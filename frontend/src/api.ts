@@ -90,6 +90,7 @@ export interface Me {
   authenticated: boolean;
   auth_disabled: boolean;
   login_available: boolean;
+  public_read: boolean; // visitantes podem ler sem login
   user: AuthUser | null;
 }
 

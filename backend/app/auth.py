@@ -73,6 +73,14 @@ def require_user(request: Request) -> User:
     return user
 
 
+def require_reader(request: Request) -> User | None:
+    """Rotas só de leitura: abertas a todos com PUBLIC_READ=true; senão, exigem login."""
+    user = current_user(request)
+    if user is None and not get_settings().public_read:
+        raise HTTPException(401, "Entre com sua conta Google para usar o Radar.")
+    return user
+
+
 def require_admin(user: User = Depends(require_user)) -> User:
     if not user.is_admin:
         raise HTTPException(403, "Só administradores da liga podem mudar as fontes.")
@@ -96,6 +104,7 @@ def me(request: Request):
         "authenticated": user is not None,
         "auth_disabled": s.auth_disabled,
         "login_available": google_configured(s),
+        "public_read": s.public_read,
         "user": None if user is None else {
             "email": user.email, "name": user.name, "picture": user.picture, "is_admin": user.is_admin},
     }

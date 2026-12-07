@@ -5,7 +5,10 @@ preprints, portais de notícia e canais do YouTube), filtra o que interessa a qu
 resume em português com IA e transforma os melhores itens em rascunhos de post para a liga revisar.
 
 Feito para a LAIAS — Liga Acadêmica de IA Aplicada à Saúde (Faculdade de Ciências Médicas de MG) — e em uso por ela.
-No ar em **[laias-radar.onrender.com](https://laias-radar.onrender.com)** (acesso com Google, restrito à liga).
+No ar em **[laias-radar.onrender.com](https://laias-radar.onrender.com)**: qualquer pessoa lê os destaques da semana;
+membros da liga entram com Google para varrer as fontes e gerar rascunhos.
+
+Autor: **Vitor Augusto Viana Azevedo**.
 
 > **In English —** LAIAS Radar is a weekly "AI in healthcare" radar built for a medical school's student league. It
 > collects from ~140 sources (journals, PubMed, Europe PMC, medRxiv, arXiv, news sites and YouTube channels), filters
@@ -13,6 +16,11 @@ No ar em **[laias-radar.onrender.com](https://laias-radar.onrender.com)** (acess
 > Portuguese summaries and social-media drafts — always as drafts that a person reviews. FastAPI + PostgreSQL +
 > React/TypeScript, Google OAuth (PKCE) with roles, Alembic migrations, 77 automated tests, a weekly GitHub Actions
 > run, and a R$ 0/month deployment (Render + Neon).
+
+[![Demonstração do LAIAS Radar (1 min) — clique para ver o vídeo](docs/video/preview.gif)](docs/video/laias-radar-demo.mp4)
+
+▶ **[Vídeo de demonstração (1 min)](docs/video/laias-radar-demo.mp4)** — gravado e montado por código
+([`video/`](video/README.md): roteiro no Chrome sem janela + Remotion).
 
 ![Abertura do LAIAS Radar](docs/img/hero.webp)
 
@@ -58,8 +66,10 @@ Docker, GitHub Actions, Render, Neon · pytest.
 5. **Resume** em português e **gera rascunhos** de post (blog, legenda, carrossel). Todo rascunho nasce como
    "Rascunho" e passa por "Revisado" → "Aprovado": uma pessoa sempre revisa antes de publicar.
 
-6. **Login com Google**: só entra quem estiver na lista do `.env`. Administradores também **adicionam, testam,
-   ligam/desligam, mudam o peso e removem fontes pela tela** (seção "Onde o Radar procura").
+6. **Leitura aberta, ações com login**: qualquer pessoa lê os destaques, os resumos e as fontes (com o aviso de que
+   os resumos da IA não foram revisados). Varrer, gerar rascunhos e ver os rascunhos exige login com Google de quem
+   está na lista do `.env`. Administradores também **adicionam, testam, ligam/desligam, mudam o peso e removem fontes
+   pela tela**. `PUBLIC_READ=false` fecha tudo atrás do login.
 
 Temas e a nota inicial vêm de regras (provedor *heurístico*, sem IA). Com `AI_PROVIDER=gemini`, logo depois da varredura o **Gemini Flash-Lite** (plano grátis) reavalia os 100 itens de maior nota (tira o que está fora do tema e dá a nota final), escreve em português o resumo dos destaques da semana (30, mais os empatados com o último) e os rascunhos de post pedidos na tela. Se a IA falhar ou a cota acabar, fica o resumo automático. Tudo o que a IA escreve é rascunho: alguém revisa antes de publicar. Detalhes em [`docs/ia.md`](docs/ia.md).
 

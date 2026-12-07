@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.highlights import HIGHLIGHTS_LIMIT, KIND_SHARE, PER_SOURCE, pick_highlights, rank
 from app.models import CollectionRun, Draft, Item, iso_week, utcnow
-from app.auth import User, require_admin, require_user
+from app.auth import User, require_admin, require_reader, require_user
 from app.models import Source
 from app.services import default_sources, run_scan
 from app.source_input import SourceInputError, probe, resolve, safe_client
@@ -18,6 +18,8 @@ from app.sources import SourceConfig, unique_source_id
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_user)])  # tudo aqui exige login
 public = APIRouter(prefix="/api")
+# Leitura: aberta a visitantes quando PUBLIC_READ=true (destaques, resumos, temas, fontes, progresso da IA).
+reading = APIRouter(prefix="/api", dependencies=[Depends(require_reader)])
 
 
 def _item_or_404(db: Session, item_id: int) -> Item:
@@ -57,7 +59,7 @@ def _weeks(db: Session) -> list[str]:
     return list(db.scalars(select(Item.week).distinct().order_by(Item.week.desc())))
 
 
-@router.get("/items", response_model=schemas.ItemsResponse)
+@reading.get("/items", response_model=schemas.ItemsResponse)
 def list_items(
     week: str | None = None,
     theme: str | None = None,
@@ -91,12 +93,12 @@ def list_items(
             "sources_count": sources_count}
 
 
-@router.get("/items/{item_id}", response_model=schemas.ItemOut)
+@reading.get("/items/{item_id}", response_model=schemas.ItemOut)
 def get_item(item_id: int, db: Session = Depends(get_db)):
     return _item_or_404(db, item_id)
 
 
-@router.get("/themes", response_model=list[schemas.ThemeCount])
+@reading.get("/themes", response_model=list[schemas.ThemeCount])
 def themes(week: str | None = None, db: Session = Depends(get_db)):
     week = week or next(iter(_weeks(db)), None)
     rows = db.execute(
@@ -127,7 +129,7 @@ def collect(body: schemas.CollectIn, background: BackgroundTasks, db: Session = 
     return result
 
 
-@router.get("/ai/status", response_model=schemas.AiStatusOut)
+@reading.get("/ai/status", response_model=schemas.AiStatusOut)
 def ai_status(db: Session = Depends(get_db)):
     """Para o aviso da tela: a IA está trabalhando agora? Quanto dos destaques da semana já está pronto?"""
     job = ai_job()
@@ -163,14 +165,18 @@ def _source_or_404(db: Session, source_id: str) -> Source:
     return src
 
 
-@router.get("/sources", response_model=list[schemas.SourceOut])
-def sources(db: Session = Depends(get_db)):
+@reading.get("/sources", response_model=list[schemas.SourceOut])
+def sources(db: Session = Depends(get_db), user: User | None = Depends(require_reader)):
     """Fontes da varredura com o resultado da última varredura de cada uma."""
     last: dict[str, CollectionRun] = {}
     for run in db.scalars(select(CollectionRun).order_by(CollectionRun.id.desc()).limit(3000)):
         last.setdefault(run.source, run)
     rows = db.scalars(select(Source).order_by(Source.weight.desc(), Source.name)).all()
-    return [_source_out(s, last.get(s.id)) for s in rows]
+    out = [_source_out(s, last.get(s.id)) for s in rows]
+    if user is None:  # visitante: o texto do erro técnico fica só para a liga
+        for o in out:
+            o["last_error"] = None
+    return out
 
 
 def _probe(body: schemas.SourceProbeIn, name: str = "") -> tuple[SourceConfig, dict]:

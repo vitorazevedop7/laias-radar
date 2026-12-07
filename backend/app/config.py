@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     auth_allowed_emails: str = ""  # podem usar o Radar
     auth_allowed_domains: str = ""  # ex.: faculdade.edu.br (qualquer e-mail do domínio)
     auth_disabled: bool = False  # só para desenvolvimento local, sem Google configurado
+    # Leitura aberta: qualquer pessoa vê os destaques e resumos sem login (decisão da liga, 07/12/2026).
+    # Varrer, gerar rascunhos e mexer em fontes continuam exigindo login. False fecha tudo atrás do login.
+    public_read: bool = True
 
     @field_validator("database_url")
     @classmethod

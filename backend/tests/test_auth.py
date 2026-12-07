@@ -18,7 +18,8 @@ def anon(session_factory, monkeypatch):
             yield s
 
     settings = Settings(google_client_id="cid", google_client_secret="sec", public_url="http://testserver",
-                        auth_admin_emails="diretor@liga.org", auth_allowed_domains="liga.org", auth_disabled=False)
+                        auth_admin_emails="diretor@liga.org", auth_allowed_domains="liga.org", auth_disabled=False,
+                        public_read=False)
     monkeypatch.setattr("app.auth.get_settings", lambda: settings)
     app.dependency_overrides[get_db] = override
     yield TestClient(app, follow_redirects=False), settings
@@ -41,7 +42,8 @@ def test_api_requires_login_but_health_is_public(anon):
     r = client.get("/api/items")
     assert r.status_code == 401 and "Google" in r.json()["detail"]
     me = client.get("/api/auth/me").json()
-    assert me == {"authenticated": False, "auth_disabled": False, "login_available": True, "user": None}
+    assert me == {"authenticated": False, "auth_disabled": False, "login_available": True, "public_read": False,
+                  "user": None}
 
 
 def test_full_login_admin_then_logout(anon, monkeypatch):
@@ -92,3 +94,27 @@ def test_not_configured_and_local_mode(anon, monkeypatch):
     monkeypatch.setattr("app.auth.get_settings", lambda: settings.model_copy(update={"auth_disabled": True}))
     me = client.get("/api/auth/me").json()
     assert me["authenticated"] and me["auth_disabled"] and me["user"]["is_admin"]
+
+
+def test_public_read_opens_only_reading(anon, monkeypatch, session_factory):
+    from app.models import CollectionRun, Source
+    client, settings = anon
+    monkeypatch.setattr("app.auth.get_settings", lambda: settings.model_copy(update={"public_read": True}))
+    with session_factory() as s:
+        s.add(Source(id="f1", name="Fonte", type="rss", kind="noticia", url="https://f/rss"))
+        s.add(CollectionRun(source="f1", status="erro", error="detalhe interno do erro"))
+        s.commit()
+    assert client.get("/api/auth/me").json()["public_read"] is True
+    for path in ("/api/items", "/api/themes", "/api/ai/status", "/api/sources"):
+        assert client.get(path).status_code == 200, path
+    src = client.get("/api/sources").json()[0]
+    assert src["last_status"] == "erro" and src["last_error"] is None  # erro técnico só para quem entrou
+    # Ações e rascunhos continuam atrás do login.
+    assert client.post("/api/scan", json={}).status_code == 401
+    assert client.get("/api/drafts").status_code == 401
+    assert client.post("/api/items/1/drafts", json={"kind": "blog"}).status_code == 401
+    assert client.get("/api/runs").status_code == 401
+    assert client.post("/api/sources/test", json={"type": "google_news", "address": "x"}).status_code == 401
+    # Quem entra vê o erro técnico.
+    _login(client, monkeypatch, {**PROFILE, "email": "aluna@liga.org"})
+    assert client.get("/api/sources").json()[0]["last_error"] == "detalhe interno do erro"

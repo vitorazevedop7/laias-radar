@@ -35,6 +35,7 @@ const SECTIONS = [
 ];
 
 function Nav({ health, me }: { health: Health | null | "erro"; me: Me }) {
+  const sections = me.user ? SECTIONS : SECTIONS.filter((s) => s.href !== "#rascunhos");
   const ok = health && health !== "erro";
   const status = ok ? `API · ${health.items} itens · IA: ${health.ai_provider}` : health === "erro" ? "API offline" : "conectando…";
   // No celular e no tablet os links das seções ficam atrás do botão "Menu".
@@ -69,7 +70,7 @@ function Nav({ health, me }: { health: Health | null | "erro"; me: Me }) {
         </span>
       </a>
       <nav id="nav-sections" aria-label="Seções">
-        {SECTIONS.map((s) => (
+        {sections.map((s) => (
           <a key={s.href} href={s.href} onClick={close}>
             {s.label}
           </a>
@@ -79,7 +80,15 @@ function Nav({ health, me }: { health: Health | null | "erro"; me: Me }) {
       <span className={`api-dot ${ok ? "on" : health === "erro" ? "off" : ""}`} title={status}>
         <span className="api-text">{status}</span>
       </span>
-      {me.user && <UserChip user={me.user} localMode={me.auth_disabled} />}
+      {me.user ? (
+        <UserChip user={me.user} localMode={me.auth_disabled} />
+      ) : (
+        me.login_available && (
+          <a className="btn small ghost nav-login" href="/api/auth/login">
+            Entrar
+          </a>
+        )
+      )}
       <button
         type="button"
         className="nav-toggle"
@@ -103,7 +112,7 @@ function Hero({
   scanStatus,
 }: {
   data: ItemsResponse | null;
-  onCollect: () => void;
+  onCollect: (() => void) | null; // null = visitante (varrer exige login)
   collecting: boolean;
   scanStatus: ReactNode;
 }) {
@@ -146,9 +155,15 @@ function Hero({
             <a className="btn primary" href="#radar">
               Abrir o radar da semana
             </a>
-            <button className="btn ghost" type="button" onClick={onCollect} disabled={collecting}>
-              {collecting ? "Varrendo as fontes…" : "Varrer as fontes agora"}
-            </button>
+            {onCollect ? (
+              <button className="btn ghost" type="button" onClick={onCollect} disabled={collecting}>
+                {collecting ? "Varrendo as fontes…" : "Varrer as fontes agora"}
+              </button>
+            ) : (
+              <a className="btn ghost" href="/api/auth/login">
+                Entrar (membros da liga)
+              </a>
+            )}
           </div>
           {scanStatus}
         </div>
@@ -197,7 +212,7 @@ function Radar({
   q: string;
   setQ: (q: string) => void;
   onOpen: (it: Item) => void;
-  onCollect: () => void;
+  onCollect: (() => void) | null;
   collecting: boolean;
   aiLine: ReactNode;
 }) {
@@ -280,10 +295,12 @@ function Radar({
         ) : items.length === 0 ? (
           <div className="empty">
             <p className="mono">$ laias radar listar → 0 itens</p>
-            <p>Nenhum item nesta seleção. Rode uma varredura nas fontes para preencher o radar.</p>
-            <button className="btn primary" type="button" onClick={onCollect} disabled={collecting}>
-              {collecting ? "Varrendo…" : "Varrer as fontes agora"}
-            </button>
+            <p>Nenhum item nesta seleção.{onCollect ? " Rode uma varredura nas fontes para preencher o radar." : ""}</p>
+            {onCollect && (
+              <button className="btn primary" type="button" onClick={onCollect} disabled={collecting}>
+                {collecting ? "Varrendo…" : "Varrer as fontes agora"}
+              </button>
+            )}
           </div>
         ) : (
           <ol className="rows">
@@ -385,13 +402,23 @@ function DraftEditor({ draft, onChange, onDelete }: { draft: Draft; onChange: (d
   );
 }
 
-function ItemDrawer({ item, onClose, onDraftsChanged }: { item: Item; onClose: () => void; onDraftsChanged: () => void }) {
+function ItemDrawer({
+  item,
+  onClose,
+  onDraftsChanged,
+  canDraft,
+}: {
+  item: Item;
+  onClose: () => void;
+  onDraftsChanged: () => void;
+  canDraft: boolean; // visitante só lê
+}) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [busy, setBusy] = useState<DraftKind | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    api.drafts(item.id).then(setDrafts).catch(() => setDrafts([]));
+    if (canDraft) api.drafts(item.id).then(setDrafts).catch(() => setDrafts([]));
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     document.body.classList.add("locked");
@@ -399,7 +426,7 @@ function ItemDrawer({ item, onClose, onDraftsChanged }: { item: Item; onClose: (
       window.removeEventListener("keydown", onKey);
       document.body.classList.remove("locked");
     };
-  }, [item.id, onClose]);
+  }, [item.id, onClose, canDraft]);
 
   const generate = async (kind: DraftKind) => {
     setBusy(kind);
@@ -473,13 +500,15 @@ function ItemDrawer({ item, onClose, onDraftsChanged }: { item: Item; onClose: (
           </ul>
         )}
         <p className="method mono">
-          resumo: {item.summary_method === "heuristico" ? "automático (sem IA)" : "IA (Gemini) — confira antes de publicar"} ·{" "}
+          resumo: {item.summary_method === "heuristico" ? "automático (sem IA)" : canDraft ? "IA (Gemini) — confira antes de publicar" : "IA (Gemini), não revisado pela liga"} ·{" "}
           <a href={item.url} target="_blank" rel="noreferrer">
             {KIND_INFO[item.kind]?.open ?? "abrir na fonte"} ↗
           </a>
           {item.mentions > 1 && ` · a mesma história apareceu em ${item.mentions} fontes`}
         </p>
 
+        {canDraft ? (
+          <>
         <h4>Gerar rascunho</h4>
         <div className="gen">
           {(Object.keys(KIND_LABEL) as DraftKind[]).map((k) => (
@@ -508,6 +537,12 @@ function ItemDrawer({ item, onClose, onDraftsChanged }: { item: Item; onClose: (
             />
           ))}
         </div>
+          </>
+        ) : (
+          <p className="review-note">
+            Membros da liga transformam este item em rascunho de post (blog, legenda ou carrossel), revisado antes de publicar.
+          </p>
+        )}
       </aside>
     </div>
   );
@@ -556,16 +591,15 @@ function DraftsBoard({ drafts, items, onOpen }: { drafts: Draft[]; items: Map<nu
 function Roadmap() {
   const steps = [
     { tag: "agora", title: "Varredura multifonte", text: "Revistas, preprints, notícias e YouTube, sem duplicatas, filtrados para o público da liga." },
-    { tag: "agora", title: "Login e fontes pela tela", text: "Entrada com Google para membros autorizados; administradores adicionam e testam fontes." },
-    { tag: "próximo", title: "IA de verdade nos resumos", text: "Escolher o modelo (ver relatório); a chave fica no .env e nunca vai para o GitHub." },
-    { tag: "próximo", title: "Varredura automática", text: "Rodar sozinha toda semana, sem ninguém clicar em nada." },
-    { tag: "depois", title: "Envio semanal", text: "Os destaques da semana num e-mail ou mensagem para a diretoria." },
-    { tag: "depois", title: "Palestrantes", text: "Autores brasileiros que aparecem no radar viram sugestões de convite." },
+    { tag: "agora", title: "Resumos e nota pela IA", text: "O Gemini reavalia o topo da semana e escreve os resumos em português; tudo é rascunho até alguém revisar." },
+    { tag: "agora", title: "Varredura automática", text: "Toda segunda, sozinha, desde a última leitura de cada fonte." },
+    { tag: "agora", title: "Leitura aberta", text: "Qualquer pessoa lê os destaques; membros geram rascunhos; administradores cuidam das fontes." },
+    { tag: "próximo", title: "Palestrantes", text: "Autores brasileiros que aparecem no radar viram sugestões de convite." },
   ];
   return (
     <section className="roadmap" id="proximos">
       <div className="wrap">
-        <p className="eyebrow mono">Versão 0.3 · para planejar</p>
+        <p className="eyebrow mono">Versão 0.4 · para planejar</p>
         <h2>Próximos passos do Radar</h2>
         <ol className="steps">
           {steps.map((s) => (
@@ -627,11 +661,15 @@ export default function Root() {
     );
   }
   if (me === null) return <div className="boot mono" aria-busy="true">conectando…</div>;
-  if (!me.authenticated || !me.user) return <LoginScreen me={me} error={loginError} />;
-  return <App me={me} />;
+  if (!me.authenticated || !me.user) {
+    if (!me.public_read) return <LoginScreen me={me} error={loginError} />;
+    return <App me={{ ...me, user: null }} loginError={loginError} />;
+  }
+  return <App me={me} loginError={null} />;
 }
 
-function App({ me }: { me: Me }) {
+function App({ me, loginError }: { me: Me; loginError: string | null }) {
+  const member = !!me.user;
   const [health, setHealth] = useState<Health | null | "erro">(null);
   const [data, setData] = useState<ItemsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -659,8 +697,9 @@ function App({ me }: { me: Me }) {
   }, [week, theme, q, kind]);
 
   const loadDrafts = useCallback(() => {
+    if (!member) return;
     api.drafts().then(setDrafts).catch(() => setDrafts([]));
-  }, []);
+  }, [member]);
 
   useEffect(() => {
     const t = window.setTimeout(load, q ? 250 : 0);
@@ -675,7 +714,18 @@ function App({ me }: { me: Me }) {
   }, [load]);
   const { scan, last, run: collect, running: collecting, panelOpen, closePanel } = useScan(afterScan);
   const ai = useAiStatus(scans, load);
-  const aiLine = <AiLine status={ai.status} justFinished={ai.justFinished} />;
+  const visitorNote = member ? null : (
+    <p className="visitor-note">
+      Você está vendo como visitante. Os resumos são automáticos, feitos por IA, e <b>não foram revisados pela liga</b>:
+      confira sempre na fonte original.
+    </p>
+  );
+  const aiLine = (
+    <>
+      <AiLine status={ai.status} justFinished={ai.justFinished} />
+      {visitorNote}
+    </>
+  );
 
   const itemMap = useMemo(() => new Map((data?.items ?? []).map((i) => [i.id, i])), [data]);
   const closeDrawer = useCallback(() => setOpen(null), []);
@@ -689,11 +739,16 @@ function App({ me }: { me: Me }) {
       <main>
         <Hero
           data={data}
-          onCollect={collect}
+          onCollect={member ? collect : null}
           collecting={collecting}
           scanStatus={
             <>
-              <ScanLine scan={scan} last={last} />
+              {loginError && (
+                <p className="login-error" role="alert">
+                  {loginError}
+                </p>
+              )}
+              {member && <ScanLine scan={scan} last={last} />}
               {aiLine}
             </>
           }
@@ -711,21 +766,21 @@ function App({ me }: { me: Me }) {
           q={q}
           setQ={setQ}
           onOpen={setOpen}
-          onCollect={collect}
+          onCollect={member ? collect : null}
           collecting={collecting}
           aiLine={aiLine}
         />
-        <DraftsBoard drafts={drafts} items={itemMap} onOpen={setOpen} />
+        {member && <DraftsBoard drafts={drafts} items={itemMap} onOpen={setOpen} />}
         <SourcesSection refresh={scans} isAdmin={!!me.user?.is_admin} />
         <Roadmap />
       </main>
       <footer className="foot">
         <div className="wrap">
           <span>LAIAS Radar · Liga Acadêmica de IA Aplicada à Saúde — FCM-MG</span>
-          <span className="mono">v0.3 · login e fontes pela tela</span>
+          <span className="mono">v0.4 · leitura aberta, IA e varredura semanal</span>
         </div>
       </footer>
-      {open && <ItemDrawer item={open} onClose={closeDrawer} onDraftsChanged={loadDrafts} />}
+      {open && <ItemDrawer item={open} onClose={closeDrawer} onDraftsChanged={loadDrafts} canDraft={member} />}
       {panelOpen && <ScanResultPanel scan={scan} onClose={closePanel} />}
     </>
   );

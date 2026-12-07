@@ -8,7 +8,7 @@ import secrets
 
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.api import public, router
+from app.api import public, reading, router
 from app.auth import router as auth_router
 from app.config import get_settings
 from app.db import SessionLocal, init_db
@@ -50,6 +50,7 @@ if not secret:
 app.add_middleware(SessionMiddleware, secret_key=secret, session_cookie="laias_session", same_site="lax",
                    https_only=settings.is_production, max_age=14 * 24 * 3600)
 app.include_router(public)
+app.include_router(reading)
 app.include_router(auth_router)
 app.include_router(router)
 mount_frontend(app, settings.static_dir)  # por último: o que não é /api vira tela
