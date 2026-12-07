@@ -1,14 +1,49 @@
 # LAIAS Radar
 
-Radar semanal de **IA aplicada à saúde** da LAIAS — Liga Acadêmica de IA Aplicada à Saúde (Faculdade de Ciências Médicas de MG).
+**O que aconteceu em IA na saúde, resumido toda semana.** Um radar que varre ~140 fontes (revistas científicas,
+preprints, portais de notícia e canais do YouTube), filtra o que interessa a quem estuda e ensina medicina, dá nota,
+resume em português com IA e transforma os melhores itens em rascunhos de post para a liga revisar.
 
-Para quem: o diretor de inovação da liga, que precisa
+Feito para a LAIAS — Liga Acadêmica de IA Aplicada à Saúde (Faculdade de Ciências Médicas de MG) — e em uso por ela.
+No ar em **[laias-radar.onrender.com](https://laias-radar.onrender.com)** (acesso com Google, restrito à liga).
 
-- acompanhar novidades de IA na saúde (artigos, notícias, vídeos);
-- postar no Instagram e no blog da liga;
-- encontrar palestrantes para os alunos.
+> **In English —** LAIAS Radar is a weekly "AI in healthcare" radar built for a medical school's student league. It
+> collects from ~140 sources (journals, PubMed, Europe PMC, medRxiv, arXiv, news sites and YouTube channels), filters
+> and deduplicates, scores each item for the league's audience, and uses Gemini to re-rank the top items and write
+> Portuguese summaries and social-media drafts — always as drafts that a person reviews. FastAPI + PostgreSQL +
+> React/TypeScript, Google OAuth (PKCE) with roles, Alembic migrations, 77 automated tests, a weekly GitHub Actions
+> run, and a R$ 0/month deployment (Render + Neon).
 
-## O que o Radar já faz (v0.3)
+![Abertura do LAIAS Radar](docs/img/hero.webp)
+
+| Destaques da semana | Um item aberto |
+|---|---|
+| ![Lista de destaques com abas por tipo, temas e nota](docs/img/radar.webp) | ![Item com nota da IA, motivo e resumo em português](docs/img/item.webp) |
+
+![Fontes agrupadas por tipo, com gestão pela tela](docs/img/fontes.webp)
+
+## Destaques técnicos
+
+- **Coleta extensível**: cada tipo de fonte (RSS, YouTube, Google Notícias, arXiv, medRxiv, Europe PMC, PubMed)
+  implementa o mesmo protocolo (`backend/app/collectors/base.py`). Cada fonte busca desde a última leitura com
+  sucesso (7 a 30 dias), então semana sem varredura ou fonte fora do ar não perde itens.
+- **Relevância em duas etapas**: regras explicáveis dão a nota inicial (tema, Brasil/SUS, formação médica, evidência,
+  repercussão); depois o Gemini reavalia os 100 primeiros e veta o que está fora do tema. Sem IA, o sistema
+  continua funcionando só com as regras.
+- **IA com orçamento**: usa o plano grátis do Gemini, para depois de falhas seguidas (ex.: sobrecarga HTTP 503) e
+  retoma de onde parou na rodada seguinte. A tela mostra o progresso enquanto a IA trabalha.
+- **Pessoa no controle**: tudo o que a IA escreve nasce como rascunho e passa por Revisado → Aprovado. Nada é
+  publicado sozinho.
+- **Segurança**: login com Google (OpenID Connect + PKCE), papéis de membro e admin conferidos a cada requisição,
+  segredos só em variáveis de ambiente, proteção contra SSRF ao testar fontes novas (o servidor não busca endereços
+  de rede interna) e travas que impedem subir em produção com login desligado.
+- **Deploy de custo zero**: uma imagem Docker (React compilado servido pelo FastAPI) no Render, banco no Neon e a
+  rodada semanal (varredura + IA) no GitHub Actions. Ver [`docs/deploy.md`](docs/deploy.md).
+
+**Stack:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL · React, TypeScript, Vite · Gemini Flash-Lite ·
+Docker, GitHub Actions, Render, Neon · pytest.
+
+## O que o Radar faz
 
 1. **Varre ~140 fontes** sem chave de API:
    revistas de saúde digital, PubMed, Europe PMC, medRxiv, arXiv, portais de notícia (inclusive brasileiros),
