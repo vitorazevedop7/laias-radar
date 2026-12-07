@@ -32,7 +32,7 @@ Varredura automática semanal: toda segunda pelo GitHub Actions (`.github/workfl
 desde a última vez em que foi lida com sucesso (no mínimo 7 e no máximo 30 dias): semana sem varredura ou fonte fora do ar
 não perde itens.
 
-Ainda não: envio semanal, busca de palestrantes.
+Ainda não: busca de palestrantes.
 
 ## Login com Google
 
