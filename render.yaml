@@ -1,0 +1,37 @@
+# Render (plano grátis): telas + API a partir do Dockerfile da raiz. Ver docs/deploy.md.
+# O banco é o Neon (grátis); a rodada semanal roda no GitHub Actions (.github/workflows/weekly.yml).
+services:
+  - type: web
+    name: laias-radar
+    runtime: docker
+    plan: free
+    region: virginia  # perto do Neon em us-east-1 e dos executores do GitHub
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true  # cada push na master publica a versão nova
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: AUTH_DISABLED
+        value: "false"
+      - key: AI_PROVIDER
+        value: gemini
+      # Preenchidos no painel do Render (sync: false = o valor nunca fica no repositório)
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: AUTH_ADMIN_EMAILS
+        sync: false
+      - key: AUTH_ALLOWED_EMAILS
+        sync: false
+      - key: AUTH_ALLOWED_DOMAINS
+        sync: false

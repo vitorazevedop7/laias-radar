@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +28,15 @@ class Settings(BaseSettings):
     auth_allowed_emails: str = ""  # podem usar o Radar
     auth_allowed_domains: str = ""  # ex.: faculdade.edu.br (qualquer e-mail do domínio)
     auth_disabled: bool = False  # só para desenvolvimento local, sem Google configurado
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, url: str) -> str:
+        """Aceita o endereço como o Neon/Render mostram (postgresql://...) e usa o driver psycopg 3."""
+        for prefix in ("postgresql://", "postgres://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
 
     @property
     def is_production(self) -> bool:

@@ -28,7 +28,9 @@ Para quem: o diretor de inovação da liga, que precisa
 
 Temas e a nota inicial vêm de regras (provedor *heurístico*, sem IA). Com `AI_PROVIDER=gemini`, logo depois da varredura o **Gemini Flash-Lite** (plano grátis) reavalia os 100 itens de maior nota (tira o que está fora do tema e dá a nota final), escreve em português o resumo dos destaques da semana (30, mais os empatados com o último) e os rascunhos de post pedidos na tela. Se a IA falhar ou a cota acabar, fica o resumo automático. Tudo o que a IA escreve é rascunho: alguém revisa antes de publicar. Detalhes em [`docs/ia.md`](docs/ia.md).
 
-Ainda não: varredura automática semanal, envio semanal, busca de palestrantes.
+Varredura automática semanal: toda segunda pelo GitHub Actions (`.github/workflows/weekly.yml`).
+
+Ainda não: envio semanal, busca de palestrantes.
 
 ## Login com Google
 
@@ -71,8 +73,9 @@ npm run dev                                 # http://localhost:5173 (proxy /api 
 
 Ou a API inteira em contêiner: `docker compose up -d` (db + api).
 
-**No servidor** (telas + API + HTTPS num `docker compose` só): passo a passo da VM grátis da Oracle em
-[`docs/deploy.md`](docs/deploy.md).
+**No servidor**, de graça: banco no Neon, telas + API no Render e a rodada semanal (varredura + IA, toda segunda)
+no GitHub Actions. Passo a passo em [`docs/deploy.md`](docs/deploy.md), com a alternativa de VPS paga.
+Rodada semanal à mão: `uv run python -m app.weekly`.
 
 Testes do backend: `cd backend && uv run pytest -q`.
 Reprocessar notas depois de mudar a heurística ou os pesos das fontes: `uv run python -m app.rescore` (resumos escritos pela IA são mantidos).
@@ -90,7 +93,8 @@ backend/    FastAPI + SQLAlchemy 2 + PostgreSQL (ver backend/README.md)
   app/ai/           provedores de IA: "heuristico" (regras) e "gemini" (llm.py, enrich.py)
 frontend/   React + Vite + TypeScript
   src/VitalSigns.tsx   animação do hero (terminal × saúde)
-Dockerfile, compose.prod.yml, deploy/   imagem e configuração do servidor (docs/deploy.md)
+Dockerfile, render.yaml   imagem e Render; compose.prod.yml + deploy/ para VPS (docs/deploy.md)
+.github/workflows/  rodada semanal (varredura + IA)
 docs/       decisões e referências de design
 .claude/skills/     skills do projeto (seleção do ECC)
 ```
@@ -99,6 +103,5 @@ docs/       decisões e referências de design
 
 - **Frontend**: começamos com React + Vite + TS (SPA simples servida separada da API). Dá para trocar por Next.js se o blog público morar aqui.
 - **IA**: MVP com IA gratuita e heurístico como reserva; pago depois, se aprovado. Decisão, cuidados e candidatos em [`docs/ia.md`](docs/ia.md). Escolha do MVP: Gemini Flash-Lite (plano grátis), já implementado. A chave vai só no `.env` (`GEMINI_API_KEY`) e **nunca** vai para o GitHub.
-- **Agendamento semanal**: cron / tarefa agendada chamando `POST /api/scan`.
 
 Design: ver [docs/design.md](docs/design.md).

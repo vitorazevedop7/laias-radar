@@ -1,4 +1,4 @@
-# Imagem de produção: as telas (React) e a API (FastAPI) num contêiner só. Ver docs/deploy.md.
+# Imagem de produção: as telas (React) e a API (FastAPI) num contêiner só (Render ou VPS). Ver docs/deploy.md.
 # Funciona em Intel/AMD e ARM (VM Ampere da Oracle).
 
 # 1) build das telas
@@ -22,5 +22,5 @@ RUN useradd --system --no-create-home radar && chown -R radar /app
 USER radar
 ENV PATH="/app/.venv/bin:$PATH" STATIC_DIR=/app/static PYTHONUNBUFFERED=1
 EXPOSE 8000
-# Só o Caddy (na mesma rede interna) fala com a API; ele informa o IP real e o https.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
+# Atrás de um proxy (Render ou Caddy), que informa o IP real e o https. O Render define a porta em PORT.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

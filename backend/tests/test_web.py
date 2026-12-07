@@ -48,3 +48,11 @@ def test_disabled_when_static_dir_is_empty():
     app = FastAPI()
     mount_frontend(app, "")
     assert TestClient(app).get("/").status_code == 404
+
+
+def test_database_url_as_neon_shows_it_uses_psycopg():
+    from app.config import Settings
+
+    neon = "postgresql://u:p@ep-x.us-east-1.aws.neon.tech/radar?sslmode=require"
+    assert Settings(database_url=neon).database_url.startswith("postgresql+psycopg://u:p@ep-x")
+    assert Settings(database_url="postgres://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"

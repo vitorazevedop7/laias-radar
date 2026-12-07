@@ -1,222 +1,131 @@
-# Radar no servidor — VM grátis da Oracle Cloud
+# Radar no servidor — caminho grátis (Neon + GitHub Actions + Render)
 
-Decisão de 07/12/2026: o MVP roda numa **VM "Always Free" da Oracle Cloud**, com Docker. Se a VM grátis sumir ou
-não der conta, os mesmos arquivos funcionam numa VPS paga (Hetzner, DigitalOcean…) sem mudar código.
+Decisão de 07/12/2026: o MVP roda **sem custo** em três serviços gratuitos. A VM grátis da Oracle foi descartada:
+no Brasil o cadastro só aceitou CNPJ. Se um dia a liga pagar um servidor, a seção
+[Alternativa: VPS paga](#alternativa-vps-paga) usa os mesmos arquivos.
 
-## Como fica no servidor
+## Como fica
 
 ```
-internet ──https──▶ Caddy (portas 80/443, certificado automático)
-                      └──▶ app: FastAPI servindo a API (/api) e as telas
-                             └──▶ db: PostgreSQL (só na rede interna)
+ GitHub Actions (toda segunda, 8h)          Render (grátis)                 Neon (grátis)
+ varredura + IA da semana  ───────────────────────────────────────────────▶  PostgreSQL
+                                            telas + API (/api)  ──────────▶
+ diretoria ──https──▶ laias-radar.onrender.com
 ```
 
-- `Dockerfile` (na raiz): monta as telas e a API numa imagem só. Funciona em ARM (Ampere) e Intel/AMD.
-- `compose.prod.yml`: banco + Radar + Caddy, todos reiniciando sozinhos.
-- `deploy/Caddyfile`: HTTPS e cabeçalhos de segurança.
-- `deploy/backup.sh` e `deploy/restore.sh`: backup semanal do banco e restauração.
-- No servidor (`PUBLIC_URL` com https) a API **se recusa a subir** se `AUTH_DISABLED=true` ou se faltar
-  `SESSION_SECRET`, e a documentação `/docs` fica desligada.
+| Peça | Arquivo | O que faz |
+|---|---|---|
+| Neon | — | Banco PostgreSQL. O Radar usa ~15 MB; o plano grátis tem 0,5–1 GB |
+| GitHub Actions | `.github/workflows/weekly.yml` + `backend/app/weekly.py` | Toda segunda varre as ~140 fontes e roda a IA (reavaliação + resumos), direto no Neon |
+| Render | `render.yaml` + `Dockerfile` | Serve as telas e a API, com HTTPS e endereço `…onrender.com`. Cada push na `master` publica sozinho |
 
-Os passos com tela da Oracle e do Google podem mudar de nome; os números da Oracle abaixo foram conferidos só em
-fontes de terceiros — confira na página do *Free Tier* ao criar a conta.
+**O preço do grátis:** o Render "dorme" depois de 15 min sem acesso. Quem abrir o Radar depois disso espera
+**~1 minuto** na primeira tela; depois fica normal.
+
+**O botão "Varrer as fontes agora"** continua funcionando: a varredura roda no Render (medido em 07/12/2026: 74 s e
+no máximo 166 MB dos 512 MB do plano grátis). A IA roda logo depois, em segundo plano (~10 min). Se o Render
+dormir antes do fim, nada se perde: a próxima rodada continua de onde parou.
+
+Limites dos planos grátis vêm de levantamentos de 2026; confira na página de cada serviço ao criar a conta.
 
 ## Passo a passo
 
-Quem faz o quê: **você** cria as contas, digita cartão/senhas e cola as chaves no `.env` do servidor.
-O Claude ajuda com os comandos e confere o resultado.
+**Você** cria as contas e cola as chaves nos painéis (o lugar certo para segredo: nunca no código nem no chat).
+O Claude ajuda e confere.
 
-### 1. Conta na Oracle Cloud
+### 1. Neon (banco)
 
-1. Em <https://www.oracle.com/cloud/free/>, crie a conta *Free Tier*. Pedem cartão só para verificar
-   identidade (pode aparecer uma cobrança temporária de verificação, estornada).
-2. **Região inicial (home region)**: escolha **Brazil East (São Paulo)**. Ela não muda depois, e as VMs grátis
-   só existem nela.
-3. Não clique em "Upgrade to Pay As You Go" por enquanto (veja "Riscos" no fim).
+1. Em <https://neon.tech>, **Sign up** com a conta do GitHub. Plano **Free** (não pede cartão).
+2. **Create project**: nome `laias-radar`, Postgres **17**, região **AWS US East (N. Virginia)**.
+3. No painel do projeto → **Connect**: **desligue "Connection pooling"** e copie o endereço
+   (`postgresql://…neon.tech/neondb?sslmode=require`). Esse é o `DATABASE_URL`. Guarde no gerenciador de senhas.
 
-### 2. Criar a VM
+### 2. Levar os dados do computador para o Neon (recomendado)
 
-Menu ☰ → **Compute → Instances → Create instance**.
+Assim o Radar começa com as fontes editadas na tela, os itens e os resumos. No PowerShell, com o banco local ligado:
 
-| Campo | Valor |
+```powershell
+docker exec laias-radar-db-1 pg_dump -U laias --no-owner --no-privileges --clean --if-exists laias_radar -f /tmp/radar.sql
+```
+
+```powershell
+$env:NEON_URL = Read-Host "Cole o endereço do Neon"
+```
+
+```powershell
+docker exec -e NEON_URL=$env:NEON_URL laias-radar-db-1 sh -c 'psql "$NEON_URL" -v ON_ERROR_STOP=1 -q -f /tmp/radar.sql'
+```
+
+(O `Read-Host` evita que a senha do banco fique no histórico do PowerShell.)
+Pulando este passo, o Radar cria as tabelas sozinho e começa vazio.
+
+### 3. GitHub (rodada semanal)
+
+No repositório → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Nome | Valor |
 |---|---|
-| Name | `laias-radar` |
-| Image | **Canonical Ubuntu 24.04** |
-| Shape | **Ampere → VM.Standard.A1.Flex**, 2 OCPU e 12 GB de memória (o grátis vai até 4 OCPU / 24 GB no total) |
-| Networking | deixe criar a VCN nova, com **IP público** |
-| Add SSH keys | **Generate a key pair for me** → baixe a **chave privada** (`.key`) e guarde bem (não vai para o git nem para o chat) |
+| `DATABASE_URL` | o endereço do Neon |
+| `GEMINI_API_KEY` | a chave do AI Studio |
+| `NCBI_API_KEY` | opcional (PubMed) |
 
-Se aparecer **"Out of capacity"**: tente outro *Availability Domain*, tente de novo mais tarde (é comum), ou use
-o shape `VM.Standard.E2.1.Micro` (1 GB; dá, mas o primeiro build fica lento — veja "Pouca memória" abaixo).
+Teste: aba **Actions → Radar semanal → Run workflow**. Leva ~5–15 min; o log mostra "Varredura: …" e "IA: …".
 
-Anote o **IP público** da VM.
+### 4. Render (telas + API)
 
-### 3. Abrir as portas 80 e 443
+1. Em <https://render.com>, **Sign up** com o GitHub. Autorize o Render a ver o repositório `laias-radar`.
+2. **New → Blueprint** → escolha o repositório. O Render lê o `render.yaml` e pede os valores:
 
-Na página da VM → **Subnet** (link) → **Security Lists** → *Default Security List* → **Add Ingress Rules**:
+| Variável | Valor |
+|---|---|
+| `DATABASE_URL` | o endereço do Neon |
+| `GEMINI_API_KEY` | a chave do AI Studio |
+| `PUBLIC_URL` e `CORS_ORIGINS` | `https://laias-radar.onrender.com` (confira o endereço que o Render mostrar; se for outro, corrija depois em **Environment**) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | do cliente OAuth do Radar |
+| `AUTH_ADMIN_EMAILS` | e-mail de quem gerencia as fontes |
+| `AUTH_ALLOWED_EMAILS` / `AUTH_ALLOWED_DOMAINS` | demais membros |
 
-- Source CIDR `0.0.0.0/0`, protocolo TCP, *Destination port* `80`
-- mais uma regra igual com a porta `443`
+`SESSION_SECRET` é gerado pelo próprio Render. O primeiro deploy leva alguns minutos.
 
-(A porta 22, do SSH, já vem aberta.)
+### 5. Google (login)
 
-### 4. Domínio
-
-O login com Google exige HTTPS, e o HTTPS exige um nome. Opções:
-
-- **subdomínio da liga** (ex.: `radar.laias.org.br`), se a liga já tem domínio — peça a quem cuida do DNS;
-- **domínio próprio** (~R$ 40/ano no registro.br);
-- **grátis**: um nome no [DuckDNS](https://www.duckdns.org/) (ex.: `laias-radar.duckdns.org`).
-
-Em qualquer caso, crie um registro **A** apontando o nome para o IP público da VM.
-
-### 5. Entrar na VM (do Windows, sem instalar nada)
-
-No PowerShell, na pasta onde está a chave:
-
-```powershell
-icacls .\ssh-key.key /inheritance:r /grant:r "$($env:USERNAME):R"
-```
-
-```powershell
-ssh -i .\ssh-key.key ubuntu@IP_DA_VM
-```
-
-Os comandos dos próximos passos rodam **dentro da VM** (no terminal que o `ssh` abriu).
-
-### 6. Preparar a VM
-
-```bash
-sudo apt update && sudo apt -y upgrade
-curl -fsSL https://get.docker.com | sudo sh        # instalador oficial do Docker
-sudo usermod -aG docker ubuntu
-# A imagem Ubuntu da Oracle bloqueia portas no firewall da própria VM: libera 80 e 443
-sudo iptables -I INPUT 6 -p tcp -m state --state NEW --dport 80 -j ACCEPT
-sudo iptables -I INPUT 6 -p tcp -m state --state NEW --dport 443 -j ACCEPT
-sudo netfilter-persistent save
-exit
-```
-
-Entre de novo com o `ssh` (para o grupo `docker` valer).
-
-### 7. Baixar o código (repositório privado)
-
-Crie uma chave **só de leitura** para a VM baixar o código:
-
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/radar_deploy -N "" -C "vm-oracle-radar"
-cat ~/.ssh/radar_deploy.pub
-printf 'Host github.com\n  IdentityFile ~/.ssh/radar_deploy\n' >> ~/.ssh/config
-```
-
-No GitHub: repositório → **Settings → Deploy keys → Add deploy key**, cole a linha `ssh-ed25519 …`,
-**deixe "Allow write access" desmarcado**. Depois:
-
-```bash
-git clone git@github.com:vitorazevedop7/laias-radar.git
-cd laias-radar
-```
-
-### 8. O `.env` do servidor
-
-```bash
-openssl rand -base64 32    # rode 2x: uma para SESSION_SECRET, outra para POSTGRES_PASSWORD
-nano .env
-```
-
-Conteúdo (troque os valores; salve com Ctrl+O, Enter, Ctrl+X):
-
-```
-DOMAIN=radar.seu-dominio.org
-POSTGRES_PASSWORD=...gerado acima...
-SESSION_SECRET=...gerado acima...
-AI_PROVIDER=gemini
-GEMINI_API_KEY=...chave do AI Studio...
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
-AUTH_ADMIN_EMAILS=diretor@...
-AUTH_ALLOWED_EMAILS=
-AUTH_ALLOWED_DOMAINS=
-AUTH_DISABLED=false
-```
-
-`PUBLIC_URL`, `CORS_ORIGINS` e `DATABASE_URL` são montados pelo `compose.prod.yml` a partir do `DOMAIN` e da senha.
-Depois: `chmod 600 .env` (só o seu usuário lê).
-
-### 9. Google (login)
-
-No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), no mesmo cliente OAuth do Radar,
-adicione o **URI de redirecionamento autorizado**: `https://SEU-DOMINIO/api/auth/callback`.
+No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), no cliente OAuth do Radar, adicione o
+**URI de redirecionamento autorizado** `https://laias-radar.onrender.com/api/auth/callback` (com o endereço real).
 Se a tela de consentimento estiver em "Teste", os e-mails da diretoria precisam estar em *Usuários de teste*.
 
-### 10. Subir
+### 6. Conferir
 
-```bash
-docker compose -f compose.prod.yml up -d --build
-docker compose -f compose.prod.yml ps        # app "healthy", caddy e db "Up"
-```
+Abra o endereço, entre com o Google, veja os destaques. No servidor, a API se recusa a subir com
+`AUTH_DISABLED=true` ou sem `SESSION_SECRET`, e a documentação `/docs` fica desligada.
 
-O primeiro build leva alguns minutos. Abra `https://SEU-DOMINIO`: o Caddy pega o certificado sozinho no primeiro
-acesso (se falhar, quase sempre é o DNS ainda não apontando para o IP ou as portas 80/443 fechadas).
-Logs: `docker compose -f compose.prod.yml logs -f app`.
+## Manutenção
 
-### 11. Levar os dados do computador para o servidor (opcional)
+- **Atualizar:** é só dar push na `master`; o Render publica sozinho. Migrações do banco rodam no startup.
+- **Logs:** Render → serviço → **Logs**; rodada semanal → GitHub → **Actions**.
+- **Backup:** uma vez por mês, baixe uma cópia do Neon para a pasta atual do seu computador (com Docker ligado):
 
-Para não começar do zero (fontes editadas na tela, itens e resumos). No **Windows**, com o banco local ligado:
+  ```powershell
+  $env:NEON_URL = Read-Host "Cole o endereço do Neon"
+  ```
 
-```powershell
-docker exec laias-radar-db-1 sh -c "pg_dump -U laias --clean --if-exists laias_radar | gzip > /tmp/radar-local.sql.gz"
-```
+  ```powershell
+  docker run --rm -e NEON_URL=$env:NEON_URL -v "${PWD}:/out" postgres:17-alpine sh -c 'pg_dump "$NEON_URL" --no-owner --no-privileges -f /out/radar-$(date +%F).sql'
+  ```
 
-```powershell
-docker cp laias-radar-db-1:/tmp/radar-local.sql.gz .
-```
+- **Rodada semanal parou?** O GitHub desliga agendamentos de repositórios **públicos** sem atividade por 60 dias:
+  em **Actions**, clique em "Enable workflow". Em repositório privado, o plano grátis dá 2.000 min/mês (a rodada
+  usa ~15 por semana).
 
-```powershell
-scp -i .\ssh-key.key .\radar-local.sql.gz ubuntu@IP_DA_VM:~/laias-radar/backups/
-```
+## Alternativa: VPS paga
 
-Na VM: `deploy/restore.sh backups/radar-local.sql.gz` (pede para digitar SIM).
+Para um servidor sempre ligado (sem a espera de ~1 min), qualquer VPS Linux com Docker serve
+(Hostinger, Hetzner, DigitalOcean…). Os arquivos já estão prontos:
 
-### 12. Backup semanal
+- `compose.prod.yml`: PostgreSQL + Radar + Caddy (HTTPS automático), com `.env` contendo `DOMAIN`,
+  `POSTGRES_PASSWORD`, `SESSION_SECRET` e as demais variáveis do `.env.example`;
+- `deploy/backup.sh` (cron semanal, guarda 8 cópias) e `deploy/restore.sh`.
 
-Na VM, `crontab -e` e acrescente:
-
-```
-0 4 * * 1 /home/ubuntu/laias-radar/deploy/backup.sh >> /home/ubuntu/laias-radar/backups/backup.log 2>&1
-```
-
-Toda segunda às 4h (horário do servidor, UTC) o banco vai para `backups/`, guardando os 8 últimos.
-**Esses backups ficam na própria VM**: se a conta grátis for encerrada, eles somem junto. Uma vez por mês, baixe o
-mais recente para o seu computador:
-
-```powershell
-scp -i .\ssh-key.key "ubuntu@IP_DA_VM:~/laias-radar/backups/radar-*.sql.gz" .
-```
-
-## Atualizar o Radar depois de um commit
-
-```bash
-cd ~/laias-radar && git pull && docker compose -f compose.prod.yml up -d --build
-```
-
-As migrações do banco rodam sozinhas quando a API sobe.
-
-## Pouca memória (shape Micro, 1 GB)
-
-Antes do primeiro build, crie 2 GB de swap:
-
-```bash
-sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-```
-
-## Riscos da VM grátis
-
-- **A Oracle pode recuperar VMs grátis "ociosas"** (uso de CPU muito baixo por dias seguidos). O Radar fica
-  parado a maior parte da semana, então o risco existe. Proteção: o backup semanal + a cópia mensal no seu
-  computador; com eles, recriar a VM (ou ir para uma VPS paga) é refazer os passos 2–10 e restaurar.
-- **Fazer "Upgrade to Pay As You Go"** tira esse risco de recuperação e mantém os recursos *Always Free* sem
-  custo, mas aí qualquer recurso pago criado por engano passa a ser cobrado no cartão. Decisão da liga; se fizer,
-  crie um **orçamento com alerta** (Billing → Budgets) de R$ 1.
-- Sem SLA: se a VM cair, o Radar fica fora até alguém olhar.
+Resumo: apontar o domínio para o IP da VPS, liberar as portas 80/443, instalar o Docker, clonar o repositório,
+criar o `.env` e rodar `docker compose -f compose.prod.yml up -d --build`. A rodada semanal pode continuar no
+GitHub Actions (com o `DATABASE_URL` apontando para o banco da VPS) ou virar um cron chamando
+`docker compose -f compose.prod.yml exec app python -m app.weekly`.

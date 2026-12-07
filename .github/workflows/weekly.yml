@@ -1,0 +1,33 @@
+# Rodada semanal do Radar: varre as fontes e roda a IA, direto no banco (Neon). Ver docs/deploy.md.
+# Também dá para rodar à mão: aba Actions → "Radar semanal" → Run workflow.
+name: Radar semanal
+
+on:
+  schedule:
+    - cron: "0 11 * * 1"  # segunda, 8h em Brasília (11h UTC); o GitHub pode atrasar alguns minutos
+  workflow_dispatch:
+
+concurrency:
+  group: radar-semanal  # nunca duas rodadas ao mesmo tempo
+
+permissions:
+  contents: read
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Segredos ficam em Settings → Secrets and variables → Actions (nunca no código)
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
+      AI_PROVIDER: gemini
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --no-dev
+      - run: uv run python -m app.weekly
