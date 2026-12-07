@@ -143,7 +143,6 @@ frontend/   React + Vite + TypeScript
 Dockerfile, render.yaml   imagem e Render; compose.prod.yml + deploy/ para VPS (docs/deploy.md)
 .github/workflows/  rodada semanal (varredura + IA)
 docs/       decisões e referências de design
-.claude/skills/     skills do projeto (seleção do ECC)
 ```
 
 ## Decisões em aberto
@@ -152,3 +151,7 @@ docs/       decisões e referências de design
 - **IA**: MVP com IA gratuita e heurístico como reserva; pago depois, se aprovado. Decisão, cuidados e candidatos em [`docs/ia.md`](docs/ia.md). Escolha do MVP: Gemini Flash-Lite (plano grátis), já implementado. A chave vai só no `.env` (`GEMINI_API_KEY`) e **nunca** vai para o GitHub.
 
 Design: ver [docs/design.md](docs/design.md).
+
+Durante o desenvolvimento, o Claude Code consulta uma seleção de skills do [ECC](https://github.com/affaan-m/ECC)
+(licença MIT: FastAPI, Postgres, testes, React, segurança…). Elas ficam só na máquina de quem desenvolve
+(`.claude/skills/`, fora do git) e não fazem parte do Radar.
