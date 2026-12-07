@@ -2165,3 +2165,21 @@ h2 {
 .nav-login {
   flex: none;
 }
+
+/* No radar (fundo claro), a linha da IA e o aviso de visitante usam tinta escura: o verde-claro e o branco somem ali. */
+.radar .ai-line {
+  color: var(--p-inv-ink);
+}
+.radar .ai-line.running {
+  color: #3d6b2a;
+}
+.radar .ai-line.quiet {
+  color: var(--p-inv-muted);
+}
+.radar .ai-bar span {
+  background: #3d6b2a;
+}
+.radar .visitor-note {
+  border-left-color: #3d6b2a;
+  background: rgba(61, 107, 42, 0.08);
+}
