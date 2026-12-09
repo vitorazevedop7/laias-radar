@@ -19,5 +19,9 @@ dist/
 *.log
 backups/
 
+# Relatórios e anotações de pesquisa: ficam só locais
+/reports/
+/research_notes/
+
 # Skills do ECC (github.com/affaan-m/ECC, MIT): só locais, para o Claude; não fazem parte do Radar
 .claude/skills/
