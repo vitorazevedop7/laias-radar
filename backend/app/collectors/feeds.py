@@ -13,6 +13,7 @@ import httpx
 
 from app.ai.base import RawItem
 from app.collectors.base import CollectorError
+from app.netguard import blocked, guarded_client
 from app.sources import SourceConfig
 from app.topics import clean_html
 
@@ -130,12 +131,17 @@ def fetch(client: httpx.Client, url: str, name: str, retries: int = 2, **kw) -> 
         except httpx.HTTPStatusError as e:
             raise CollectorError(f"{name}: a fonte respondeu com erro HTTP {e.response.status_code}.") from e
         except httpx.HTTPError as e:
+            if blocked(e):
+                raise CollectorError(f"{name}: o endereço (ou um redirecionamento dele) aponta para uma rede "
+                                     "interna e foi bloqueado.") from e
             raise CollectorError(f"{name}: não foi possível conectar.") from e
     raise CollectorError(f"{name}: a fonte não respondeu.")
 
 
 def new_client() -> httpx.Client:
-    return httpx.Client(timeout=20.0, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    """Cliente da varredura: as URLs vêm de fontes cadastradas, mas o site pode redirecionar ou trocar
+    o DNS depois do cadastro. Por isso cada requisição passa pela proteção contra rede interna."""
+    return guarded_client(USER_AGENT)
 
 
 class FeedCollector:

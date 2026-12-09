@@ -2,17 +2,17 @@
 e testa a fonte antes de salvar.
 
 Segurança: o servidor vai buscar URLs informadas por alguém. Só aceitamos http(s) para hosts públicos
-(nada de localhost, rede interna ou metadados de nuvem), checando também cada redirecionamento.
+(nada de localhost, rede interna ou metadados de nuvem), checando também cada redirecionamento
+(app/netguard.py, a mesma proteção usada na varredura).
 """
-import ipaddress
 import re
-import socket
 from datetime import date, timedelta
 from urllib.parse import quote_plus, urlparse
 
 import feedparser
 import httpx
 
+from app import netguard
 from app.collectors.base import CollectorError
 from app.collectors.feeds import USER_AGENT, fetch, parse_feed
 from app.sources import SourceConfig
@@ -28,30 +28,15 @@ class SourceInputError(ValueError):
 
 
 def check_public_url(url: str) -> None:
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise SourceInputError("Use um endereço que comece com http:// ou https://.")
     try:
-        infos = socket.getaddrinfo(parsed.hostname, parsed.port or 443, proto=socket.IPPROTO_TCP)
-    except socket.gaierror as e:
-        raise SourceInputError(f"Não encontrei o site {parsed.hostname}.") from e
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0].split("%")[0])
-        if not ip.is_global:
-            raise SourceInputError("Esse endereço aponta para uma rede interna e não é permitido.")
+        netguard.check_public_url(url)
+    except netguard.UnsafeURLError as e:
+        raise SourceInputError(str(e)) from e
 
 
 def safe_client() -> httpx.Client:
     """Cliente que confere cada requisição (inclusive redirecionamentos) contra endereços internos."""
-
-    def guard(request: httpx.Request) -> None:
-        try:
-            check_public_url(str(request.url))
-        except SourceInputError as e:
-            raise httpx.RequestError(str(e), request=request) from e
-
-    return httpx.Client(timeout=20.0, follow_redirects=True, headers={"User-Agent": USER_AGENT},
-                        event_hooks={"request": [guard]})
+    return netguard.guarded_client(USER_AGENT)
 
 
 def google_news_url(terms: str, lang: str) -> str:
