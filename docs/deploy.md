@@ -22,12 +22,14 @@ no Brasil o cadastro só aceitou CNPJ. Se um dia a liga pagar um servidor, a se�
 **O preço do grátis:** o Render "dorme" depois de 15 min sem acesso. Quem abrir o Radar depois disso espera
 **~1 minuto** na primeira tela; depois fica normal.
 
-**Acordado no horário útil (opcional):** um cronjob grátis no [cron-job.org](https://cron-job.org) abre
-`https://<seu-app>.onrender.com/api/ping` a cada 10 min, das 8h às 22h50 (fuso America/Sao_Paulo; crontab
-`*/10 8-22 * * *`). Dá ~465 h/mês, abaixo das 750 h grátis do Render — sobra para outros serviços. Use `/api/ping`, não a
-página inicial: com o site dormindo, o Render responde à página com uma tela de espera que o cron-job.org recusa
-("output too large"), e a visita não acorda o servidor. O `/api/ping` não consulta o banco, então o Neon continua
-dormindo quando ninguém usa o Radar.
+**Acordado no horário útil:** o workflow `.github/workflows/keep-awake.yml` ("Radar acordado") visita
+`https://<seu-app>.onrender.com/api/ping` com `curl` a cada 10 min, das 8h às 22h50 de Brasília. Dá ~465 h/mês,
+abaixo das 750 h grátis do Render. Num fork, troque o endereço na variável `PING_URL` (Settings → Secrets and
+variables → Actions → Variables). O `/api/ping` não consulta o banco, então o Neon continua dormindo quando ninguém
+usa o Radar. O GitHub às vezes atrasa ou pula uma rodada; no pior caso alguém espera ~40 s na primeira tela.
+
+Por que não o cron-job.org (testado em 08–10/12/2026): com o site dormindo, as visitas dele não acordavam o servidor
+(erros "output too large" e limite de 30 s da conta grátis), enquanto um `curl` comum acorda em ~37 s.
 
 **O botão "Varrer as fontes agora"** continua funcionando: a varredura roda no Render (medido em 07/12/2026: 74 s e
 no máximo 166 MB dos 512 MB do plano grátis). A IA roda logo depois, em segundo plano (~10 min). Se o Render
