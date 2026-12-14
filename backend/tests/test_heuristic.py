@@ -71,3 +71,13 @@ def test_video_summary_names_channel():
     r = S.summarize(RawItem("yt", "v", "u", "How AI is changing radiology", "A talk about AI in radiology.",
                             kind="video", source_name="Stanford AIMI", on_topic=True))
     assert r.summary_pt.startswith("Vídeo do canal Stanford AIMI sobre")
+
+
+def test_police_story_is_penalized():
+    """Pauta policial que cita IA ou medicina cai na nota, inclusive "preso" e "FBI" como palavras inteiras."""
+    base = "Inteligência artificial ajuda médicos a detectar câncer"
+    clean = S.summarize(raw(base, "", lang="pt"))
+    for title in (f"Estudante preso: {base}", f"FBI investiga: {base}"):
+        assert S.summarize(raw(title, "", lang="pt")).relevance < clean.relevance, title
+    # "presos" dentro de outra palavra (ex.: "representa") não é pauta policial
+    assert S.summarize(raw(f"{base} e representa avanço", "", lang="pt")).relevance >= clean.relevance - 5

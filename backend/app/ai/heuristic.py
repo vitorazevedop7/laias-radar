@@ -96,7 +96,7 @@ KEY_POINT_TEXT = {
 }
 KIND_BONUS = {"video": 6, "noticia": 0, "artigo": 0, "preprint": -4}
 # Pauta policial que cita IA ou medicina ("estudante de medicina preso...") não é conteúdo para a liga.
-POLICE_RX = re.compile(r"pres[oa]s?|prisao|policia|crime|assassin|homicid|matar|sequestr|suspeit|fbi"
+POLICE_RX = re.compile(r"\bpres[oa]s?\b|prisao|policia|crime|assassin|homicid|matar|sequestr|suspeit|\bfbi\b"
                        r"|arrested|murder|indicted")
 READ_MORE = {"artigo": "Ler o resumo completo na fonte", "preprint": "Ler o preprint completo na fonte",
              "noticia": "Ler a notícia completa na fonte", "video": "Assistir ao vídeo completo"}
@@ -291,7 +291,8 @@ class HeuristicDraftWriter:
             f"O problema: como a IA pode ajudar em {theme}, e como saber se funciona de verdade?",
             f"O que fizeram: {item.summary_pt}",
             f"Resultado-chave: {key}. (Confira os números no artigo original.)",
-            "Por que importa: futuros médicos vão trabalhar com essas ferramentas e precisam avaliá-las com olhar crítico.",
+            "Por que importa: futuros médicos vão trabalhar com essas ferramentas e precisam avaliá-las "
+            "com olhar crítico.",
             f"Quer ver mais? Fonte: {item.url} | Link na bio",
         ]
         content = "\n\n---\n\n".join(f"Slide {i}: {s}" for i, s in enumerate(slides, 1))
