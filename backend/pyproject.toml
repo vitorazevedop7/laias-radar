@@ -17,8 +17,22 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.17.7",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "PLE"]
+ignore = ["B008"]  # Depends(...) nos parâmetros é o padrão do FastAPI
+
+[tool.ruff.lint.per-file-ignores]
+"app/seed.py" = ["E501"]  # textos dos itens de demonstração

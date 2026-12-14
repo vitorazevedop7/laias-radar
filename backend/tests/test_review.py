@@ -38,7 +38,8 @@ def test_reviewer_keeps_only_answers_that_match_the_batch():
     batch = [item(1, "Deep learning in radiology"), item(2, "Chatbot for medical students")]
     reply = {"itens": [
         {"id": 1, "inicio_titulo": "Deep learning in", "relevante": True, "nota": 88, "motivo": "Ótimo"},
-        {"id": 2, "inicio_titulo": "Moro anuncia secretários", "relevante": False, "nota": 5, "motivo": "?"},  # título trocado
+        {"id": 2, "inicio_titulo": "Moro anuncia secretários", "relevante": False, "nota": 5, "motivo": "?"},
+        # ↑ título trocado
         {"id": 99, "inicio_titulo": "Outro", "relevante": True, "nota": 70, "motivo": "?"},  # fora do lote
     ]}
     out = LLMReviewer(client_replying(reply)).review(batch)

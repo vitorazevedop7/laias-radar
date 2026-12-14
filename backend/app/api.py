@@ -5,13 +5,12 @@ from sqlalchemy.orm import Session
 from app import schemas
 from app.ai import get_ai
 from app.ai.enrich import ai_job, enrich_in_background, start_ai_job, week_ai_progress
+from app.auth import User, require_admin, require_reader, require_user
 from app.collectors.base import CollectorError
 from app.config import get_settings
 from app.db import get_db
 from app.highlights import HIGHLIGHTS_LIMIT, KIND_SHARE, PER_SOURCE, pick_highlights, rank
-from app.models import CollectionRun, Draft, Item, iso_week, utcnow
-from app.auth import User, require_admin, require_reader, require_user
-from app.models import Source
+from app.models import CollectionRun, Draft, Item, Source, iso_week, utcnow
 from app.services import default_sources, run_scan
 from app.source_input import SourceInputError, probe, resolve, safe_client
 from app.sources import SourceConfig, unique_source_id

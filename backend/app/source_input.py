@@ -65,7 +65,8 @@ def youtube_channel_id(address: str, client: httpx.Client) -> str:
         r = fetch(client, address, "YouTube")
     except CollectorError as e:
         raise SourceInputError("Não consegui abrir a página do canal.") from e
-    m = re.search(r"channel_id=(UC[\w-]{22})", r.text) or re.search(r'"(?:channelId|externalId)":"(UC[\w-]{22})"', r.text)
+    m = (re.search(r"channel_id=(UC[\w-]{22})", r.text)
+         or re.search(r'"(?:channelId|externalId)":"(UC[\w-]{22})"', r.text))
     if not m:
         raise SourceInputError("Não achei o canal nessa página. Tente o link que termina em /channel/UC....")
     return m.group(1)

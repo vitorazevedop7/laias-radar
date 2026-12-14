@@ -13,7 +13,6 @@ from app.main import app
 from app.models import iso_week
 from app.services import build_item
 
-
 ADMIN = User("diretor@liga.org", "Diretor", None, True)
 
 
@@ -55,13 +54,15 @@ def seeded(session_factory):
     now = datetime.now(UTC)
     old = now - timedelta(weeks=2)
     rows = [
-        ("1", "Deep learning for chest CT imaging, external validation in 900 patients", "Radiology imaging study. External validation on independent cohort of 900 patients.", now),
+        ("1", "Deep learning for chest CT imaging, external validation in 900 patients",
+         "Radiology imaging study. External validation on independent cohort of 900 patients.", now),
         ("2", "Large language model chatbot for clinicians", "Large language model evaluation, prospective.", now),
         ("3", "Heart failure prediction", "Cardiology model for heart failure.", now),
         ("4", "Old oncology study", "Cancer tumor detection.", old),
     ]
     with session_factory() as s:
         for sid, title, abstract, when in rows:
-            s.add(build_item(RawItem("pubmed", sid, f"https://x/{sid}", title, abstract, [], "J Test", when.date()), when))
+            raw = RawItem("pubmed", sid, f"https://x/{sid}", title, abstract, [], "J Test", when.date())
+            s.add(build_item(raw, when))
         s.commit()
     return {"current": iso_week(now), "old": iso_week(old)}

@@ -94,7 +94,8 @@ def test_summarizer_rejects_empty_summary():
 
 
 @pytest.mark.parametrize("kind,payload,check", [
-    ("legenda", {"legenda": "Gancho forte. " + "Explicação do achado com AUC 0,91. " * 5, "hashtags": ["IA", "#Medicina"]},
+    ("legenda",
+     {"legenda": "Gancho forte. " + "Explicação do achado com AUC 0,91. " * 5, "hashtags": ["IA", "#Medicina"]},
      lambda d: "#IA" in d.hashtags and "#LAIAS" in d.hashtags and d.slides is None),
     ("carrossel", {"slides": ["Capa", "Contexto", "Achado"], "hashtags": []},
      lambda d: len(d.slides) == 4 and d.slides[-1].startswith("Quer ver mais?")),

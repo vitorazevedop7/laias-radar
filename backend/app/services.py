@@ -64,7 +64,12 @@ def apply_summary(it: Item, raw: RawItem) -> None:
 def stamp(raw: RawItem, cfg: SourceConfig) -> RawItem:
     """Garante os metadados da fonte em cada item (coletores podem trazer só parte)."""
     return replace(
-        raw, source=cfg.id, source_name=raw.source_name or cfg.name, kind=raw.kind if raw.kind == "preprint" else cfg.kind, source_weight=cfg.weight, on_topic=cfg.ai_health,
+        raw,
+        source=cfg.id,
+        source_name=raw.source_name or cfg.name,
+        kind=raw.kind if raw.kind == "preprint" else cfg.kind,
+        source_weight=cfg.weight,
+        on_topic=cfg.ai_health,
     )
 
 

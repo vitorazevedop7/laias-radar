@@ -55,8 +55,9 @@ def test_scan_filters_dedupes_and_counts_mentions(session_factory):
 
 def test_scan_skips_known_items_and_does_not_count_index_duplicates(session_factory):
     paper = "Deep learning model predicts sepsis in intensive care patients"
-    art = lambda sid, outlet: RawItem("x", sid, "u", paper, "Clinical AI.", source_name=outlet, kind="artigo",
-                                      published_at=TODAY)
+    def art(sid, outlet):
+        return RawItem("x", sid, "u", paper, "Clinical AI.", source_name=outlet, kind="artigo", published_at=TODAY)
+
     sources = [src("pubmed", kind="artigo", weight=18, ai_health=True, lang="en"),
                src("epmc", kind="artigo", weight=14, ai_health=True, lang="en")]
     collectors = {"pubmed": Fake([art("p1", "PubMed")]), "epmc": Fake([art("e1", "Europe PMC")])}
