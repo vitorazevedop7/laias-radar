@@ -10,18 +10,19 @@ const { fontFamily: mono } = loadMono("normal", { weights: ["400"], subsets: ["l
 
 const FPS = 30;
 const FADE = 15; // 0,5 s entre as cenas
-const BG = "#0f1f10";
-const ACCENT = "#c6f19d";
-const MUTED = "#9aa39a";
+const BG = "#f5f8f6";
+const INK = "#12312b";
+const ACCENT = "#0f766e";
+const MUTED = "#4f6660";
 
 // Trechos da gravação (segundos em public/walkthrough.mp4) e a legenda de cada um.
 const SHOTS = [
-  { name: "Abertura", from: 0, to: 6.4, caption: "Toda semana, ~140 fontes de IA na saúde num lugar só" },
-  { name: "Destaques", from: 6.4, to: 21.9, caption: "Os destaques da semana, por tipo e por tema" },
-  { name: "Item", from: 21.9, to: 28.9, caption: "Nota da IA, o motivo e o resumo em português" },
-  { name: "Rascunho", from: 28.9, to: 42.2, caption: "Um clique vira rascunho de post, que alguém da liga revisa" },
-  { name: "Fontes", from: 42.2, to: 53.4, caption: "Administradores cuidam das fontes pela tela" },
-  { name: "Visitante", from: 53.4, to: 59.2, caption: "Leitura aberta a todos; ações só para membros", top: true },
+  { name: "Abertura", from: 0, to: 6.5, caption: "Toda semana, ~140 fontes de IA na saúde num lugar só" },
+  { name: "Destaques", from: 6.5, to: 23.1, caption: "Os destaques da semana, por tipo e por tema" },
+  { name: "Item", from: 23.1, to: 30.1, caption: "Nota da IA, o motivo e o resumo em português" },
+  { name: "Rascunho", from: 30.1, to: 45.3, caption: "Um clique vira rascunho de post, que alguém da liga revisa" },
+  { name: "Fontes", from: 45.3, to: 56.4, caption: "Administradores cuidam das fontes pela tela" },
+  { name: "Visitante", from: 60.5, to: 65.2, caption: "Leitura aberta a todos; ações só para membros", top: true },
 ];
 const INTRO = 3.5 * FPS;
 const OUTRO = 5 * FPS;
@@ -37,7 +38,7 @@ const Rise: React.FC<{ delay: number; children: React.ReactNode }> = ({ delay, c
 };
 
 const Intro: React.FC = () => (
-  <AbsoluteFill style={{ background: BG, color: "#fff", fontFamily: grotesk, justifyContent: "center", padding: "0 120px" }}>
+  <AbsoluteFill style={{ background: BG, color: INK, fontFamily: grotesk, justifyContent: "center", padding: "0 120px" }}>
     <Rise delay={0}>
       <p style={{ fontFamily: mono, color: ACCENT, fontSize: 30, margin: 0 }}>LAIAS · Liga Acadêmica de IA Aplicada à Saúde</p>
     </Rise>
@@ -55,7 +56,7 @@ const Intro: React.FC = () => (
 );
 
 const Outro: React.FC = () => (
-  <AbsoluteFill style={{ background: BG, color: "#fff", fontFamily: grotesk, justifyContent: "center", padding: "0 120px" }}>
+  <AbsoluteFill style={{ background: BG, color: INK, fontFamily: grotesk, justifyContent: "center", padding: "0 120px" }}>
     <Rise delay={0}>
       <h2 style={{ fontSize: 88, fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1.05, margin: 0 }}>
         Varre, filtra, resume.
@@ -92,12 +93,12 @@ const Caption: React.FC<{ text: string; total: number; top?: boolean }> = ({ tex
           fontFamily: grotesk,
           fontSize: 40,
           color: "#fff",
-          background: "rgba(15, 31, 16, 0.88)",
-          border: `1px solid rgba(198, 241, 157, 0.35)`,
+          background: "rgba(18, 49, 43, 0.9)",
+          border: `1px solid rgba(15, 118, 110, 0.45)`,
           borderRadius: 999,
           padding: "18px 40px",
           letterSpacing: "-0.01em",
-          boxShadow: "0 12px 40px rgba(0,0,0,.35)",
+          boxShadow: "0 12px 40px rgba(18,49,43,.25)",
         }}
       >
         {text}

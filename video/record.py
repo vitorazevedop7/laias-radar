@@ -25,15 +25,15 @@ CURSOR_JS = r"""
   if (document.getElementById('demo-cursor')) return;
   const c = document.createElement('div');
   c.id = 'demo-cursor';
-  c.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2l15 9.5-6.6 1.4 3.9 7.4-2.9 1.5-3.9-7.4L4 19z" fill="#fff" stroke="#0f1f10" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  c.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2l15 9.5-6.6 1.4 3.9 7.4-2.9 1.5-3.9-7.4L4 19z" fill="#fff" stroke="#12312b" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   Object.assign(c.style, {position:'fixed', left:'0', top:'0', zIndex:2147483647, pointerEvents:'none',
     transform:`translate(${window.__cx||720}px, ${window.__cy||450}px)`, transition:'transform 0.7s cubic-bezier(.2,.7,.2,1)',
-    filter:'drop-shadow(0 2px 4px rgba(0,0,0,.45))'});
+    filter:'drop-shadow(0 2px 4px rgba(18,49,43,.35))'});
   document.documentElement.appendChild(c);
   const r = document.createElement('div');
   r.id = 'demo-ripple';
   Object.assign(r.style, {position:'fixed', zIndex:2147483646, pointerEvents:'none', width:'44px', height:'44px',
-    marginLeft:'-22px', marginTop:'-22px', borderRadius:'50%', border:'2px solid #c6f19d', opacity:'0'});
+    marginLeft:'-22px', marginTop:'-22px', borderRadius:'50%', border:'2px solid #0f766e', opacity:'0'});
   document.documentElement.appendChild(r);
 })();
 """
