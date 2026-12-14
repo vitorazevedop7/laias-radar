@@ -22,11 +22,11 @@ Usamos só como inspiração: nada de código, texto, imagem ou efeito-assinatur
 |---|---|
 | Nav em pílula com vidro (Allia) | Nav fixa em pílula, com status da API em mono |
 | Réguas finas entre linhas (Allia) | Lista do radar em linhas editoriais com régua, rank e medidor |
-| Contraste escuro ↔ claro (Alt. Medicine) | Hero e rascunhos em verde-floresta; o radar em papel claro para leitura longa |
-| Verde clínico (ambas) | Paleta sorteada pela taste-skill: **forest-pale-lime** (`#0F1F10` / `#C6F19D`) |
+| Fundo claro para leitura longa (Allia) | Página inteira em fundo claro; o radar em branco, separado por uma régua |
+| Verde clínico (ambas) | **Claro clínico**: fundo `#F5F8F6`, tinta verde-petróleo `#12312B`, destaque teal `#0F766E` (14/12/2026; antes, floresta + lima neon, que lia como terminal/game). Todo par texto/fundo passa no WCAG AA (≥ 4,5:1) |
 | Display + texto | **Host Grotesk** (display 500, tracking −4%) + **JetBrains Mono** (o lado "terminal") |
 
-Paleta e tipografia foram sorteadas por `taste-skill` (`start.mjs deal --page software`), registradas em `.taste-skill/history.json` (local).
+A tipografia (e a primeira paleta) foi sorteada por `taste-skill` (`start.mjs deal --page software`), registradas em `.taste-skill/history.json` (local).
 A taste-skill é feita para sites de marketing; no Radar (ferramenta interna) aplicamos o sistema dela — tokens, uma família de botões, micro-interações de hover/press, entrada única do hero, nada de violeta, pausa em animação contínua, `prefers-reduced-motion` — mas não o gate completo de landing page.
 
 ## A animação do hero: "VitalSigns"

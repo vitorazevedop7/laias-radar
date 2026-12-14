@@ -152,7 +152,7 @@ export function VitalSigns({ onShape }: { onShape?: (s: "dna" | "coração") => 
     io.observe(canvas);
 
     const buckets: number[][] = [[], [], [], []];
-    const colors = ["rgba(198,241,157,0.28)", "rgba(198,241,157,0.55)", "rgba(198,241,157,0.9)", "#f4ffe9"];
+    const colors = ["rgba(15,118,110,0.16)", "rgba(15,118,110,0.34)", "rgba(15,118,110,0.6)", "#0f766e"];
     let lastShape: "dna" | "coração" | null = null;
     let sweep = 0; // coluna do cursor do ECG
 
@@ -291,7 +291,7 @@ export function VitalSigns({ onShape }: { onShape?: (s: "dna" | "coração") => 
         if (r < 0) continue;
         const prev = ecgRows[(c - 1 + cols) % cols];
         const age = reduce ? 0.3 : ((head - c + cols) % cols) / cols;
-        ctx.fillStyle = age < 0.04 ? "#f4ffe9" : `rgba(198,241,157,${(0.95 - age * 0.75).toFixed(3)})`;
+        ctx.fillStyle = age < 0.04 ? "#0b4f4a" : `rgba(15,118,110,${(0.95 - age * 0.75).toFixed(3)})`;
         if (prev >= 0 && Math.abs(prev - r) > 1) {
           const [a, bb] = prev < r ? [prev, r] : [r, prev];
           for (let rr = a + 1; rr < bb; rr++) ctx.fillText("│", c * cw, rr * ch);
@@ -299,7 +299,7 @@ export function VitalSigns({ onShape }: { onShape?: (s: "dna" | "coração") => 
         ctx.fillText(r < baseRow - 1 ? "╵" : r > baseRow ? "╷" : "─", c * cw, r * ch);
       }
       if (!reduce) {
-        ctx.fillStyle = "#f4ffe9";
+        ctx.fillStyle = "#0b4f4a";
         const hr = ecgRows[head];
         if (hr >= 0) ctx.fillText("█", head * cw, hr * ch);
       }
