@@ -1,32 +1,27 @@
-# React + TypeScript + Vite
+# LAIAS Radar — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Tela do Radar em React 19 + TypeScript + Vite, sem framework de UI: CSS próprio, layout responsivo do celular ao
+desktop e animações que respeitam `prefers-reduced-motion`. Em produção, o build é servido pelo próprio FastAPI
+(uma imagem só); em desenvolvimento, o Vite faz proxy de `/api` para a API em `:8000`.
 
-Currently, two official plugins are available:
+## Como rodar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm install
+npm run dev      # http://localhost:5173 (precisa da API rodando: ver ../backend/README.md)
+npm run lint     # oxlint
+npm run build    # type-check (tsc) + build de produção em dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Estrutura
+
+| Arquivo | Papel |
+|---|---|
+| `src/App.tsx` | página: hero, destaques da semana com abas por tipo, filtro por tema e busca, item aberto e rascunhos |
+| `src/api.ts` | tipos e chamadas à API (mesmos contratos dos `schemas.py` do backend) |
+| `src/Auth.tsx` | sessão: visitante lê; membro varre e gera rascunhos; admin gerencia fontes |
+| `src/SourcesSection.tsx` | fontes agrupadas por tipo; admin adiciona, testa, liga/desliga, muda o peso e remove |
+| `src/ScanStatus.tsx`, `src/AiStatus.tsx` | confirmação da varredura e progresso da IA enquanto ela trabalha |
+| `src/VitalSigns.tsx`, `src/Terminal.tsx` | animação do hero (terminal × sinais vitais) |
+| `src/smoothScroll.ts` | rolagem suave com Lenis |
+| `src/labels.ts` | rótulos em português dos tipos, temas e status |

@@ -1,5 +1,14 @@
 # LAIAS Radar
 
+[![CI](https://github.com/vitorazevedop7/laias-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/vitorazevedop7/laias-radar/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
+
 **O que aconteceu em IA na saúde, resumido toda semana.** Um radar que varre ~140 fontes (revistas científicas,
 preprints, portais de notícia e canais do YouTube), filtra o que interessa a quem estuda e ensina medicina, dá nota,
 resume em português com IA e transforma os melhores itens em rascunhos de post para a liga revisar.
@@ -7,6 +16,7 @@ resume em português com IA e transforma os melhores itens em rascunhos de post 
 Feito para a LAIAS — Liga Acadêmica de IA Aplicada à Saúde (Faculdade de Ciências Médicas de MG) — e em uso por ela.
 No ar em **[laias-radar.onrender.com](https://laias-radar.onrender.com)**: qualquer pessoa lê os destaques da semana;
 membros da liga entram com Google para varrer as fontes e gerar rascunhos.
+O site roda no plano grátis do Render: se ninguém o visitou nos últimos minutos, a primeira tela leva até ~40 s para abrir.
 
 Autor: **Vitor Augusto Viana Azevedo**.
 
@@ -14,7 +24,7 @@ Autor: **Vitor Augusto Viana Azevedo**.
 > collects from ~140 sources (journals, PubMed, Europe PMC, medRxiv, arXiv, news sites and YouTube channels), filters
 > and deduplicates, scores each item for the league's audience, and uses Gemini to re-rank the top items and write
 > Portuguese summaries and social-media drafts — always as drafts that a person reviews. FastAPI + PostgreSQL +
-> React/TypeScript, Google OAuth (PKCE) with roles, Alembic migrations, 77 automated tests, a weekly GitHub Actions
+> React/TypeScript, Google OAuth (PKCE) with roles, Alembic migrations, 87 automated tests in CI, a weekly GitHub Actions
 > run, and a R$ 0/month deployment (Render + Neon).
 
 [![Demonstração do LAIAS Radar (1 min) — clique para ver o vídeo](docs/video/preview.gif)](docs/video/laias-radar-demo.mp4)
@@ -29,6 +39,29 @@ Autor: **Vitor Augusto Viana Azevedo**.
 | ![Lista de destaques com abas por tipo, temas e nota](docs/img/radar.webp) | ![Item com nota da IA, motivo e resumo em português](docs/img/item.webp) |
 
 ![Fontes agrupadas por tipo, com gestão pela tela](docs/img/fontes.webp)
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    subgraph Fontes["~140 fontes"]
+        F1[Revistas e PubMed]
+        F2[Europe PMC, medRxiv, arXiv]
+        F3[Notícias e Google Notícias]
+        F4[Canais do YouTube]
+    end
+    GA[GitHub Actions<br/>toda segunda] --> C
+    U[Membro da liga<br/>botão Varrer] --> C
+    Fontes --> C[Coletores<br/>um protocolo só]
+    C --> R[Filtro de assunto<br/>+ deduplicação]
+    R --> H[Nota por regras<br/>explicável, sem IA]
+    H --> DB[(PostgreSQL)]
+    DB --> G[Gemini Flash-Lite<br/>reavalia os 100 primeiros,<br/>resume os 30 destaques]
+    G --> DB
+    DB --> API[FastAPI]
+    API --> W[React + TypeScript]
+    W --> P[Pessoa revisa<br/>Rascunho → Revisado → Aprovado]
+```
 
 ## Destaques técnicos
 
@@ -77,22 +110,6 @@ Varredura automática semanal: toda segunda pelo GitHub Actions (`.github/workfl
 desde a última vez em que foi lida com sucesso (no mínimo 7 e no máximo 30 dias): semana sem varredura ou fonte fora do ar
 não perde itens.
 
-Ainda não: busca de palestrantes.
-
-## Login com Google
-
-1. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crie um projeto e configure a
-   **tela de consentimento OAuth** (tipo "Externo"; com o app em "Teste", adicione os e-mails da diretoria como usuários de teste).
-2. Em **Credenciais → Criar credenciais → ID do cliente OAuth**, escolha **Aplicativo da Web** e cadastre o
-   URI de redirecionamento autorizado: `http://localhost:5173/api/auth/callback` (em produção, `https://SEU-DOMINIO/api/auth/callback`).
-3. No `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, um `SESSION_SECRET` aleatório, `PUBLIC_URL` e quem pode entrar:
-   - `AUTH_ADMIN_EMAILS`: e-mails que também gerenciam fontes (ex.: o diretor de inovação);
-   - `AUTH_ALLOWED_EMAILS` / `AUTH_ALLOWED_DOMAINS`: demais membros (e-mails ou domínios inteiros).
-4. Troque `AUTH_DISABLED` para `false` e reinicie a API.
-
-Tirar alguém da lista corta o acesso na hora (o papel é conferido a cada requisição).
-`AUTH_DISABLED=true` é só para uso local sem Google: entra direto como admin "Modo local". Nunca use num servidor na internet.
-
 ## Fontes
 
 Na primeira vez que a API sobe, as fontes de `backend/app/sources.yaml` são copiadas para o banco; depois disso,
@@ -105,7 +122,7 @@ de rede interna.
 Pré-requisitos: Docker, [uv](https://docs.astral.sh/uv/) e Node 22+.
 
 ```bash
-cp .env.example .env            # nunca versione o .env
+cp .env.example .env            # nunca versione o .env; sem Google, use AUTH_DISABLED=true (admin local)
 docker compose up -d db         # PostgreSQL em localhost:5433
 
 cd backend
@@ -119,12 +136,14 @@ npm run dev                                 # http://localhost:5173 (proxy /api 
 ```
 
 Ou a API inteira em contêiner: `docker compose up -d` (db + api).
+Para usar contas reais, configure o login com Google: [`docs/login-google.md`](docs/login-google.md).
 
 **No servidor**, de graça: banco no Neon, telas + API no Render e a rodada semanal (varredura + IA, toda segunda)
 no GitHub Actions. Passo a passo em [`docs/deploy.md`](docs/deploy.md), com a alternativa de VPS paga.
 Rodada semanal à mão: `uv run python -m app.weekly`.
 
-Testes do backend: `cd backend && uv run pytest -q`.
+Testes e lint (os mesmos do CI): `cd backend && uv run pytest -q && uv run ruff check .`;
+`cd frontend && npm run lint && npm run build`.
 Reprocessar notas depois de mudar a heurística ou os pesos das fontes: `uv run python -m app.rescore` (resumos escritos pela IA são mantidos).
 Rodar à mão a etapa de IA (reavaliação + resumos) da semana atual (ou de outra: `2026-W49`): `uv run python -m app.ai.enrich`.
 Migrações (Alembic) rodam sozinhas no startup; para criar uma nova: `uv run alembic revision --autogenerate -m "..."`.
@@ -141,17 +160,23 @@ backend/    FastAPI + SQLAlchemy 2 + PostgreSQL (ver backend/README.md)
 frontend/   React + Vite + TypeScript
   src/VitalSigns.tsx   animação do hero (terminal × saúde)
 Dockerfile, render.yaml   imagem e Render; compose.prod.yml + deploy/ para VPS (docs/deploy.md)
-.github/workflows/  rodada semanal (varredura + IA)
-docs/       decisões e referências de design
+.github/workflows/  CI (testes, lint, build), rodada semanal (varredura + IA) e visita que mantém o site acordado
+docs/       deploy, decisões sobre a IA, login com Google e referências de design
 ```
 
-## Decisões em aberto
+## Próximos passos
 
-- **Frontend**: começamos com React + Vite + TS (SPA simples servida separada da API). Dá para trocar por Next.js se o blog público morar aqui.
-- **IA**: MVP com IA gratuita e heurístico como reserva; pago depois, se aprovado. Decisão, cuidados e candidatos em [`docs/ia.md`](docs/ia.md). Escolha do MVP: Gemini Flash-Lite (plano grátis), já implementado. A chave vai só no `.env` (`GEMINI_API_KEY`) e **nunca** vai para o GitHub.
+- **Medir a IA**: rotular à mão uma amostra de itens e comparar o veto e a nota do Gemini com os das regras.
+- **Testes do frontend** (hoje o CI faz lint, type-check e build).
+- **Busca de palestrantes** para os eventos da liga.
 
-Design: ver [docs/design.md](docs/design.md).
+Decisões e cuidados com a IA (privacidade do plano grátis, limites, troca de provedor) em [`docs/ia.md`](docs/ia.md);
+design em [`docs/design.md`](docs/design.md).
 
 Durante o desenvolvimento, o Claude Code consulta uma seleção de skills do [ECC](https://github.com/affaan-m/ECC)
 (licença MIT: FastAPI, Postgres, testes, React, segurança…). Elas ficam só na máquina de quem desenvolve
 (`.claude/skills/`, fora do git) e não fazem parte do Radar.
+
+## Licença
+
+[MIT](LICENSE) © Vitor Augusto Viana Azevedo
