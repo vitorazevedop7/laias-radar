@@ -24,8 +24,10 @@ Autor: **Vitor Augusto Viana Azevedo**.
 > collects from ~140 sources (journals, PubMed, Europe PMC, medRxiv, arXiv, news sites and YouTube channels), filters
 > and deduplicates, scores each item for the league's audience, and uses Gemini to re-rank the top items and write
 > Portuguese summaries and social-media drafts — always as drafts that a person reviews. FastAPI + PostgreSQL +
-> React/TypeScript, Google OAuth (PKCE) with roles, Alembic migrations, 87 automated tests in CI, a weekly GitHub Actions
-> run, and a R$ 0/month deployment (Render + Neon).
+> React/TypeScript, Google OAuth (PKCE) with roles, Alembic migrations, 93 automated tests in CI, a weekly GitHub Actions
+> run, and a R$ 0/month deployment (Render + Neon). A blind, stratified evaluation on 80 production items shows the
+> Gemini re-ranking tracks relevance far better than the rules alone (Spearman 0.86 vs 0.61) with a 93%-precise
+> off-topic veto ([details](docs/avaliacao.md)).
 
 [![Demonstração do LAIAS Radar (1 min) — clique para ver o vídeo](docs/video/preview.gif)](docs/video/laias-radar-demo.mp4)
 
@@ -71,6 +73,10 @@ flowchart LR
 - **Relevância em duas etapas**: regras explicáveis dão a nota inicial (tema, Brasil/SUS, formação médica, evidência,
   repercussão); depois o Gemini reavalia os 100 primeiros e veta o que está fora do tema. Sem IA, o sistema
   continua funcionando só com as regras.
+- **IA medida, não suposta**: numa amostra estratificada de 80 itens de produção, rotulada às cegas, o veto da IA
+  acerta 93% das vezes (kappa 0,83) e a nota dela acompanha o interesse bem melhor que a das regras (Spearman 0,86
+  contra 0,61; diferença +0,25, IC 95% de +0,11 a +0,42). Método, erros e limitações em
+  [`docs/avaliacao.md`](docs/avaliacao.md).
 - **IA com orçamento**: usa o plano grátis do Gemini, para depois de falhas seguidas (ex.: sobrecarga HTTP 503) e
   retoma de onde parou na rodada seguinte. A tela mostra o progresso enquanto a IA trabalha.
 - **Pessoa no controle**: tudo o que a IA escreve nasce como rascunho e passa por Revisado → Aprovado. Nada é
@@ -161,12 +167,14 @@ frontend/   React + Vite + TypeScript
   src/VitalSigns.tsx   animação do hero (terminal × saúde)
 Dockerfile, render.yaml   imagem e Render; compose.prod.yml + deploy/ para VPS (docs/deploy.md)
 .github/workflows/  CI (testes, lint, build), rodada semanal (varredura + IA) e visita que mantém o site acordado
-docs/       deploy, decisões sobre a IA, login com Google e referências de design
+docs/       deploy, avaliação e decisões sobre a IA, login com Google e referências de design
+eval/       amostra rotulada às cegas e tela de rotular (avaliação da IA)
 ```
 
 ## Próximos passos
 
-- **Medir a IA**: rotular à mão uma amostra de itens e comparar o veto e a nota do Gemini com os das regras.
+- **Rótulos humanos na avaliação da IA**: hoje os rótulos foram dados por outro modelo (Claude); falta um membro da
+  liga rotular a mesma amostra, na tela que já existe em [`eval/`](eval/README.md).
 - **Testes do frontend** (hoje o CI faz lint, type-check e build).
 - **Busca de palestrantes** para os eventos da liga.
 

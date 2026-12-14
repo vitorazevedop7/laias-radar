@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rotular amostra · LAIAS Radar</title>
+<style>
+  :root { --bg:#f5f8f6; --card:#fff; --ink:#12312b; --muted:#4f6660; --accent:#0f766e; --line:rgba(18,49,43,.14); }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:20px; }
+  h1 { font-size:20px; font-weight:600; margin:0; }
+  .bar { height:6px; background:var(--line); border-radius:99px; overflow:hidden; margin-bottom:24px; }
+  .bar span { display:block; height:100%; background:var(--accent); width:0; transition:width .2s; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; }
+  .meta { font:13px ui-monospace, monospace; color:var(--muted); margin-bottom:8px; }
+  h2 { font-size:22px; line-height:1.3; margin:0 0 12px; }
+  .texto { color:#2c4540; white-space:pre-wrap; max-height:320px; overflow:auto; margin:0 0 12px; }
+  a { color:var(--accent); }
+  fieldset { border:0; padding:0; margin:22px 0 0; }
+  legend { font-weight:600; margin-bottom:10px; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; }
+  button { font:inherit; padding:10px 16px; border-radius:99px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button kbd { font:12px ui-monospace, monospace; opacity:.7; margin-left:6px; }
+  .nav { display:flex; justify-content:space-between; margin-top:24px; }
+  .help { color:var(--muted); font-size:14px; margin-top:24px; }
+  .status { font:13px ui-monospace, monospace; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Avaliação da IA · rotular às cegas</h1>
+    <span class="status" id="status">carregando…</span>
+  </header>
+  <div class="bar"><span id="bar"></span></div>
+  <div class="card" id="card"></div>
+  <div class="nav">
+    <button id="prev">← Anterior</button>
+    <button id="next">Próximo pendente →</button>
+  </div>
+  <p class="help">
+    Julgue só pelo título e pelo texto, como a IA julga (abra a fonte só se ficar em dúvida).
+    Atalhos: <b>S</b>/<b>N</b> para o tema, <b>0</b>–<b>3</b> para o interesse, ← → para navegar.
+    Cada rótulo é gravado na hora em <code>eval/rotulos.json</code>.
+  </p>
+</main>
+<script>
+const KINDS = { artigo: "Artigo", preprint: "Preprint", noticia: "Notícia", video: "Vídeo" };
+const INTEREST = ["0 · nenhum", "1 · baixo", "2 · médio", "3 · alto"];
+let items = [], labels = {}, i = 0;
+
+async function load() {
+  const sample = await (await fetch("amostra.json")).json();
+  items = sample.itens;
+  labels = await (await fetch("rotulos.json")).json();
+  const firstPending = items.findIndex((it) => !done(it));
+  i = firstPending < 0 ? 0 : firstPending;
+  render();
+}
+const done = (it) => labels[it.id] && typeof labels[it.id].tema === "boolean" && Number.isInteger(labels[it.id].interesse);
+
+async function save() {
+  const r = await fetch("rotulos.json", { method: "POST", body: JSON.stringify(labels) });
+  document.getElementById("status").textContent = r.ok ? "salvo" : "ERRO ao salvar";
+}
+
+function set(field, value) {
+  const it = items[i];
+  labels[it.id] = { ...(labels[it.id] || {}), [field]: value };
+  if (field === "tema" && value === false && labels[it.id].interesse === undefined) labels[it.id].interesse = 0;
+  save();
+  render();
+  if (done(it)) setTimeout(() => { goNext(); }, 250);
+}
+
+function goNext() {
+  const j = items.findIndex((it, k) => k > i && !done(it));
+  const any = items.findIndex((it) => !done(it));
+  i = j >= 0 ? j : any >= 0 ? any : Math.min(i + 1, items.length - 1);
+  render();
+}
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => (k === "onclick" ? (e.onclick = v) : e.setAttribute(k, v)));
+  kids.forEach((k) => e.append(k));
+  return e;
+}
+
+function render() {
+  const it = items[i], lab = labels[it.id] || {};
+  const n = items.filter(done).length;
+  document.getElementById("bar").style.width = `${(100 * n) / items.length}%`;
+  document.getElementById("status").textContent = `${n}/${items.length} rotulados · item ${i + 1}`;
+  const card = document.getElementById("card");
+  card.replaceChildren(
+    el("div", { class: "meta" }, `${KINDS[it.tipo] || it.tipo} · ${it.fonte} · ${it.idioma}`),
+    el("h2", {}, it.titulo),
+    el("p", { class: "texto" }, it.texto || "(sem texto)"),
+    el("a", { href: it.url, target: "_blank", rel: "noopener" }, "Abrir na fonte ↗"),
+    el("fieldset", {}, el("legend", {}, "É IA (ou dados/algoritmos) aplicada à saúde ou à formação médica?"),
+      el("div", { class: "opts" },
+        el("button", { class: lab.tema === true ? "on" : "", onclick: () => set("tema", true) }, "Sim", el("kbd", {}, "S")),
+        el("button", { class: lab.tema === false ? "on" : "", onclick: () => set("tema", false) }, "Não", el("kbd", {}, "N")))),
+    el("fieldset", {}, el("legend", {}, "Quanto interessa à liga (estudantes, residentes e professores de medicina)?"),
+      el("div", { class: "opts" }, ...INTEREST.map((t, v) =>
+        el("button", { class: lab.interesse === v ? "on" : "", onclick: () => set("interesse", v) }, t)))),
+  );
+}
+
+document.getElementById("prev").onclick = () => { i = Math.max(0, i - 1); render(); };
+document.getElementById("next").onclick = goNext;
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (k === "s") set("tema", true);
+  else if (k === "n") set("tema", false);
+  else if (["0", "1", "2", "3"].includes(k)) set("interesse", Number(k));
+  else if (e.key === "ArrowLeft") { i = Math.max(0, i - 1); render(); }
+  else if (e.key === "ArrowRight") { i = Math.min(items.length - 1, i + 1); render(); }
+});
+load().catch(() => (document.getElementById("status").textContent = "rode: python eval/servir.py"));
+</script>
+</body>
+</html>
