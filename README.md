@@ -16,7 +16,7 @@ Europe PMC, medRxiv, arXiv, news sites, Google News searches and YouTube channel
 students and teachers, scores it, summarizes it in Portuguese with an LLM, and turns the best items into social-media
 drafts that a person reviews before anything is published.
 
-Built for the Liga Acadêmica de IA na Saúde (LAIAS), FCM-MG, a medical school's student league on AI in healthcare.
+Built for and used every week by the Liga Acadêmica de IA na Saúde (LAIAS), FCM-MG, a medical school's student league on AI in healthcare.
 The league's institutional website ([laias.com.br](https://laias.com.br)) is a separate project and was not built by
 the author of this repository; this repository is only the Radar.
 
